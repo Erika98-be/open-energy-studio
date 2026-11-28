@@ -72,8 +72,9 @@ def copy_exclusive(source: Path, target: Path) -> None:
 
 
 def clean_commit() -> str:
-    if command("git", "status", "--porcelain", "--untracked-files=normal"):
-        raise ValueError("Git worktree must be clean before the NTA dev build")
+    status = command("git", "status", "--porcelain", "--untracked-files=normal")
+    if status:
+        raise ValueError(f"Git worktree must be clean before the NTA dev build: {status}")
     return command("git", "rev-parse", "HEAD")
 
 

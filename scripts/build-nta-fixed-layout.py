@@ -49,6 +49,12 @@ def main() -> int:
             check=True,
         )
         subprocess.run(["git", "-C", str(checkout), "checkout", "--quiet", "--detach", source_commit], check=True)
+        checkout_status = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=checkout, text=True,
+        ).strip()
+        if checkout_status:
+            raise ValueError(f"Fixed-layout checkout is dirty: {checkout_status}")
         env = os.environ.copy()
         env.update({
             "CARGO_HOME": str(cargo_home),
