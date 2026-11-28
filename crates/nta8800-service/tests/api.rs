@@ -685,6 +685,7 @@ async fn multiple_exhaust_air_hot_water_pumps_are_rejected_before_annual_result(
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["performance"]["status"], "invalid");
     assert!(body["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert_eq!(body["gaps"].as_array().unwrap().len(), 1, "{body}");
     assert!(
         body["gaps"].as_array().unwrap().iter().any(|gap| {
             gap["code"] == "hot_water_multiple_exhaust_air_pumps_unsupported"
@@ -717,6 +718,7 @@ async fn separate_exhaust_air_hot_water_systems_are_rejected_before_annual_resul
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["performance"]["status"], "invalid");
     assert!(body["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert_eq!(body["gaps"].as_array().unwrap().len(), 1, "{body}");
     assert!(
         body["gaps"].as_array().unwrap().iter().any(|gap| {
             gap["code"] == "hot_water_multiple_exhaust_air_pumps_unsupported"

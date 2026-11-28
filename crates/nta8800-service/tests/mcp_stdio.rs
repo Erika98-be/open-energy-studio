@@ -2117,6 +2117,11 @@ fn project_performance_mcp_rejects_multiple_exhaust_air_hot_water_pumps() {
     let assessment = &response["structuredContent"];
     assert_eq!(assessment["status"], "invalid");
     assert!(assessment["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert_eq!(
+        assessment["gaps"].as_array().unwrap().len(),
+        1,
+        "{assessment}"
+    );
     assert!(
         assessment["gaps"].as_array().unwrap().iter().any(|gap| {
             gap["code"] == "hot_water_multiple_exhaust_air_pumps_unsupported"
