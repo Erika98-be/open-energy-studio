@@ -61,6 +61,7 @@ def main() -> int:
             "RUSTUP_HOME": str(rustup_home),
             "CARGO_INCREMENTAL": "0",
             "NTA_EVIDENCE_FIXED_LAYOUT": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
         })
         subprocess.run(
             [sys.executable, str(checkout / "scripts/build-nta-dev.py"), "--output-dir", str(output)],
