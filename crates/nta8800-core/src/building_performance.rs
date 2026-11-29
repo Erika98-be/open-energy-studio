@@ -6448,6 +6448,29 @@ mod tests {
                 && item.path == "hotWater.generator.method1"
         }));
 
+        let mut nested_product = different_product.clone();
+        let water = nested_product.hot_water.as_mut().unwrap();
+        let linked = water.generator.clone();
+        if let HotWaterGenerator::Chp(chp) = &mut water.generator {
+            chp.also_space_heating = false;
+        }
+        water
+            .additional_generators
+            .push(crate::domestic_hot_water::AdditionalHotWaterGenerator {
+                generator: linked,
+                nominal_power_kw: None,
+                exhaust_air: None,
+                declared_share: None,
+                equipment_reference: "linked second generator".into(),
+            });
+        let nested = assess_building_performance(&nested_product);
+        assert_eq!(nested.status, "invalid");
+        assert!(nested.annual_primary_fossil_kwh.is_none());
+        assert!(nested.issues.iter().any(|item| {
+            item.code == "hot_water_combi_chp_product_mismatch"
+                && item.path == "hotWater.additionalGenerators[0].generator.method1"
+        }));
+
         // A second hot-water system linked to the same heating CHP would
         // create another heating share, while the merge retains only one.
         let mut second = sample.hot_water.clone().unwrap();
