@@ -2136,6 +2136,55 @@ fn project_performance_mcp_rejects_multiple_exhaust_air_hot_water_pumps() {
 }
 
 #[test]
+fn project_performance_mcp_rejects_linked_chp_without_heating_chp() {
+    let mut project: Value = serde_json::from_str(include_str!(
+        "../../../training-data/nta8800-example-terraced-dwelling.json"
+    ))
+    .unwrap();
+    project["ntaCalculation"]["hotWater"]["generator"] = json!({
+        "kind": "chp",
+        "method1": {
+            "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
+            "fullLoad": {"thermalPowerKw": 24.0, "thermalEfficiency": 0.92, "electricEfficiency": 0.04},
+            "chpOnly": {"thermalPowerKw": 5.5, "thermalEfficiency": 0.78, "electricEfficiency": 0.14},
+            "testReportReference": "synthetic protocol fixture"
+        },
+        "alsoSpaceHeating": true,
+        "equipmentReference": "synthetic CHP"
+    });
+    let mut server = Server::start();
+    server.request(
+        1,
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "combi-chp-audit-test", "version": "1"}
+        }),
+    );
+    server.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    let response = server.request(
+        2,
+        "tools/call",
+        json!({"name": "calculate_project_performance", "arguments": {"project": project}}),
+    );
+    assert_eq!(response["isError"], true, "{response}");
+    let assessment = &response["structuredContent"];
+    assert_eq!(assessment["status"], "invalid");
+    assert!(assessment["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert!(
+        assessment["gaps"].as_array().unwrap().iter().any(|gap| {
+            gap["code"] == "hot_water_combi_chp_heating_source_required"
+                && gap["path"] == "ntaCalculation.hotWater"
+        }),
+        "{assessment}"
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap()).unwrap(),
+        *assessment
+    );
+}
+
+#[test]
 fn project_performance_mcp_rejects_separate_exhaust_air_hot_water_systems() {
     let mut project: Value = serde_json::from_str(include_str!(
         "../../../training-data/nta8800-example-terraced-dwelling.json"
