@@ -2195,6 +2195,76 @@ fn project_performance_mcp_rejects_separate_exhaust_air_hot_water_systems() {
 }
 
 #[test]
+fn project_performance_mcp_keeps_one_exhaust_air_source_across_hot_water_system_order() {
+    let mut project: Value = serde_json::from_str(include_str!(
+        "../../../training-data/nta8800-example-terraced-dwelling.json"
+    ))
+    .unwrap();
+    let mut bathroom = project["ntaCalculation"]["hotWater"].clone();
+    bathroom["generator"] =
+        json!({"kind": "heat_pump_series", "heatPumpCount": 2, "lastSource": "exhaust_air"});
+    bathroom["exhaustAir"] = json!({"ventilationSuitable": true, "heatingTimeFraction": []});
+    bathroom["connectedTaps"] = json!({"bathrooms": 1, "kitchens": 0});
+    bathroom["emission"]["served"] = json!("bathroom_only");
+    bathroom["emission"]
+        .as_object_mut()
+        .unwrap()
+        .remove("kitchenLengthM");
+    let mut kitchen = project["ntaCalculation"]["hotWater"].clone();
+    kitchen["generator"] = json!({"kind": "electric_instantaneous"});
+    kitchen["connectedTaps"] = json!({"bathrooms": 0, "kitchens": 1});
+    kitchen["emission"]["served"] = json!("kitchen_only");
+    kitchen["emission"]
+        .as_object_mut()
+        .unwrap()
+        .remove("bathroomLengthM");
+
+    let mut server = Server::start();
+    server.request(
+        1,
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "mixed-hot-water-order-test", "version": "1"}
+        }),
+    );
+    server.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    let mut annual = Vec::new();
+    for (index, (first, second)) in [(bathroom.clone(), kitchen.clone()), (kitchen, bathroom)]
+        .into_iter()
+        .enumerate()
+    {
+        project["ntaCalculation"]["hotWater"] = first;
+        project["ntaCalculation"]["additionalHotWaterSystems"] = json!([second]);
+        let response = server.request(
+            index as u64 + 2,
+            "tools/call",
+            json!({
+                "name": "calculate_project_performance", "arguments": {"project": project.clone()}
+            }),
+        );
+        assert_ne!(response["isError"], true, "{response}");
+        let assessment = &response["structuredContent"];
+        assert_eq!(
+            assessment["status"], "calculated_unverified",
+            "{assessment}"
+        );
+        annual.push(
+            assessment["performance"]["annualPrimaryFossilKwh"]
+                .as_f64()
+                .unwrap(),
+        );
+        assert_eq!(
+            serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap())
+                .unwrap(),
+            *assessment
+        );
+    }
+    assert!(annual[0] > 0.0);
+    assert!((annual[0] - annual[1]).abs() < 1e-9);
+}
+
+#[test]
 fn project_performance_mcp_rejects_series_with_one_pump() {
     let mut project: Value = serde_json::from_str(include_str!(
         "../../../training-data/nta8800-example-terraced-dwelling.json"
