@@ -2687,15 +2687,13 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
     }
     // A claimed combi appliance needs the heating-side method-1 result.
     // Otherwise chapter 13 silently falls back to a hot-water-only CHP.
-    if hot_water_system_list(input)
-        .into_iter()
-        .any(|(system, _)| crate::domestic_hot_water::combi_chp_heating_link_count(system) > 0)
-        && input.space_heating.generator.micro_chp().is_none()
-    {
-        issues.push(issue(
-            "hot_water_combi_chp_heating_source_required",
-            "hotWater",
-        ));
+    if input.space_heating.generator.micro_chp().is_none() {
+        if let Some((_, path)) = hot_water_system_list(input)
+            .into_iter()
+            .find(|(system, _)| crate::domestic_hot_water::combi_chp_heating_link_count(system) > 0)
+        {
+            issues.push(issue("hot_water_combi_chp_heating_source_required", path));
+        }
     }
     for (system, path) in hot_water_system_list(input).into_iter().skip(1) {
         issues.extend(
@@ -6387,6 +6385,18 @@ mod tests {
         assert!(missing.annual_primary_fossil_kwh.is_none());
         assert!(missing.issues.iter().any(|item| {
             item.code == "hot_water_combi_chp_heating_source_required" && item.path == "hotWater"
+        }));
+
+        let mut additional_only = missing_heating.clone();
+        additional_only
+            .additional_hot_water_systems
+            .push(additional_only.hot_water.take().unwrap());
+        let missing_additional = assess_building_performance(&additional_only);
+        assert_eq!(missing_additional.status, "invalid");
+        assert!(missing_additional.annual_primary_fossil_kwh.is_none());
+        assert!(missing_additional.issues.iter().any(|item| {
+            item.code == "hot_water_combi_chp_heating_source_required"
+                && item.path == "additionalHotWaterSystems[0]"
         }));
 
         // A second hot-water system linked to the same heating CHP would
