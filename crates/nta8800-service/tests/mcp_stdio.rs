@@ -2136,6 +2136,65 @@ fn project_performance_mcp_rejects_multiple_exhaust_air_hot_water_pumps() {
 }
 
 #[test]
+fn project_performance_mcp_rejects_separate_exhaust_air_hot_water_systems() {
+    let mut project: Value = serde_json::from_str(include_str!(
+        "../../../training-data/nta8800-example-terraced-dwelling.json"
+    ))
+    .unwrap();
+    let mut second = project["ntaCalculation"]["hotWater"].clone();
+    for system in [&mut project["ntaCalculation"]["hotWater"], &mut second] {
+        system["generator"] = json!({
+            "kind": "heat_pump_series", "heatPumpCount": 2, "lastSource": "exhaust_air"
+        });
+        system["exhaustAir"] = json!({
+            "ventilationSuitable": true, "heatingTimeFraction": []
+        });
+    }
+    project["ntaCalculation"]["hotWater"]["connectedTaps"] = json!({"bathrooms": 1, "kitchens": 0});
+    second["connectedTaps"] = json!({"bathrooms": 0, "kitchens": 1});
+    project["ntaCalculation"]["additionalHotWaterSystems"] = json!([second]);
+
+    let mut server = Server::start();
+    server.request(
+        1,
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "separate-exhaust-test", "version": "1"}
+        }),
+    );
+    server.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    let response = server.request(
+        2,
+        "tools/call",
+        json!({
+            "name": "calculate_project_performance", "arguments": {"project": project}
+        }),
+    );
+    assert_eq!(response["isError"], true, "{response}");
+    let assessment = &response["structuredContent"];
+    assert_eq!(assessment["status"], "invalid");
+    assert!(assessment["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert_eq!(
+        assessment["gaps"].as_array().unwrap().len(),
+        1,
+        "{assessment}"
+    );
+    assert_eq!(
+        assessment["gaps"][0]["code"],
+        "hot_water_multiple_exhaust_air_pumps_unsupported"
+    );
+    assert_eq!(
+        assessment["gaps"][0]["path"],
+        "ntaCalculation.additionalHotWaterSystems"
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap()).unwrap(),
+        *assessment
+    );
+}
+
+#[test]
 fn project_performance_mcp_rejects_series_with_one_pump() {
     let mut project: Value = serde_json::from_str(include_str!(
         "../../../training-data/nta8800-example-terraced-dwelling.json"
