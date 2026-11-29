@@ -2685,6 +2685,18 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
             "additionalHotWaterSystems",
         ));
     }
+    // A claimed combi appliance needs the heating-side method-1 result.
+    // Otherwise chapter 13 silently falls back to a hot-water-only CHP.
+    if hot_water_system_list(input)
+        .into_iter()
+        .any(|(system, _)| crate::domestic_hot_water::combi_chp_heating_link_count(system) > 0)
+        && input.space_heating.generator.micro_chp().is_none()
+    {
+        issues.push(issue(
+            "hot_water_combi_chp_heating_source_required",
+            "hotWater",
+        ));
+    }
     for (system, path) in hot_water_system_list(input).into_iter().skip(1) {
         issues.extend(
             validate_hot_water(system, hot_water_context(input), &path)
@@ -6367,6 +6379,15 @@ mod tests {
             micro_chp_month(&product, q_h, row.chp_operating_hours, 744.0, 1.0, false).unwrap();
         let alone_w = micro_chp_month(&product, q_w, t_w, 744.0, 1.0, false).unwrap();
         assert!(joint.input_kwh < alone_h.input_kwh + alone_w.input_kwh);
+
+        let mut missing_heating = sample.clone();
+        missing_heating.space_heating.generator = input().space_heating.generator;
+        let missing = assess_building_performance(&missing_heating);
+        assert_eq!(missing.status, "invalid");
+        assert!(missing.annual_primary_fossil_kwh.is_none());
+        assert!(missing.issues.iter().any(|item| {
+            item.code == "hot_water_combi_chp_heating_source_required" && item.path == "hotWater"
+        }));
 
         // A second hot-water system linked to the same heating CHP would
         // create another heating share, while the merge retains only one.
