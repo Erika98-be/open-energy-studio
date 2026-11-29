@@ -2695,6 +2695,41 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
             issues.push(issue("hot_water_combi_chp_heating_source_required", path));
         }
     }
+    // The joint month is evaluated with the heating product. A different
+    // method-1 product on the linked water generator would be ignored.
+    if let Some(heating_product) = input.space_heating.generator.micro_chp() {
+        let heating_value = serde_json::to_value(heating_product).expect("typed CHP serializes");
+        for (system, path) in hot_water_system_list(input) {
+            let generators = std::iter::once((&system.generator, format!("{path}.generator")))
+                .chain(
+                    system
+                        .additional_generators
+                        .iter()
+                        .enumerate()
+                        .map(|(index, unit)| {
+                            (
+                                &unit.generator,
+                                format!("{path}.additionalGenerators[{index}].generator"),
+                            )
+                        }),
+                );
+            for (generator, generator_path) in generators {
+                if let crate::domestic_hot_water::HotWaterGenerator::Chp(chp) = generator {
+                    if chp.also_space_heating
+                        && chp.method1.as_ref().is_some_and(|product| {
+                            serde_json::to_value(product).expect("typed CHP serializes")
+                                != heating_value
+                        })
+                    {
+                        issues.push(issue(
+                            "hot_water_combi_chp_product_mismatch",
+                            format!("{generator_path}.method1"),
+                        ));
+                    }
+                }
+            }
+        }
+    }
     for (system, path) in hot_water_system_list(input).into_iter().skip(1) {
         issues.extend(
             validate_hot_water(system, hot_water_context(input), &path)
@@ -6397,6 +6432,20 @@ mod tests {
         assert!(missing_additional.issues.iter().any(|item| {
             item.code == "hot_water_combi_chp_heating_source_required"
                 && item.path == "additionalHotWaterSystems[0]"
+        }));
+
+        let mut different_product = sample.clone();
+        if let HotWaterGenerator::Chp(chp) =
+            &mut different_product.hot_water.as_mut().unwrap().generator
+        {
+            chp.method1.as_mut().unwrap().standby_loss_kw = Some(0.2);
+        }
+        let mismatched = assess_building_performance(&different_product);
+        assert_eq!(mismatched.status, "invalid");
+        assert!(mismatched.annual_primary_fossil_kwh.is_none());
+        assert!(mismatched.issues.iter().any(|item| {
+            item.code == "hot_water_combi_chp_product_mismatch"
+                && item.path == "hotWater.generator.method1"
         }));
 
         // A second hot-water system linked to the same heating CHP would
