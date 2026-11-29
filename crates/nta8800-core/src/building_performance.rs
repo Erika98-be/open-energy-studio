@@ -2685,6 +2685,30 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
             "additionalHotWaterSystems",
         ));
     }
+    // A multiple heating set accumulates method-1 CHP output and input from
+    // every unit. The combi rebooking can replace only one unit's share.
+    let linked_water_chp = hot_water_system_list(input)
+        .into_iter()
+        .any(|(system, _)| crate::domestic_hot_water::combi_chp_heating_link_count(system) > 0);
+    if linked_water_chp {
+        fn method1_chp_count(generator: &Generator) -> usize {
+            match generator {
+                Generator::Chp(chp) => usize::from(chp.method1.is_some()),
+                Generator::Multiple(set) => set
+                    .generators
+                    .iter()
+                    .map(|part| method1_chp_count(&part.generator))
+                    .sum(),
+                _ => 0,
+            }
+        }
+        if method1_chp_count(&input.space_heating.generator) > 1 {
+            issues.push(issue(
+                "hot_water_combi_chp_multiple_heating_units_unsupported",
+                "spaceHeating.generator",
+            ));
+        }
+    }
     // A claimed combi appliance needs the heating-side method-1 result.
     // Otherwise chapter 13 silently falls back to a hot-water-only CHP.
     if input.space_heating.generator.micro_chp().is_none() {
@@ -6500,6 +6524,32 @@ mod tests {
         assert!(nested.issues.iter().any(|item| {
             item.code == "hot_water_combi_chp_product_mismatch"
                 && item.path == "hotWater.additionalGenerators[0].generator.method1"
+        }));
+
+        let mut two_heating_chp = sample.clone();
+        let heating_chp = two_heating_chp.space_heating.generator.clone();
+        two_heating_chp.space_heating.generator =
+            Generator::Multiple(Box::new(crate::space_heating_chain::MultipleGenerators {
+                generators: vec![1, 2]
+                    .into_iter()
+                    .map(
+                        |preference| crate::space_heating_chain::PreferredGenerator {
+                            preference,
+                            nominal_power_kw: 6.0,
+                            generator: heating_chp.clone(),
+                        },
+                    )
+                    .collect(),
+                added_preferred_generator: false,
+                estimated_beta: Vec::new(),
+                source_reference: "two heating CHP units".into(),
+            }));
+        let duplicate_heating = assess_building_performance(&two_heating_chp);
+        assert_eq!(duplicate_heating.status, "invalid");
+        assert!(duplicate_heating.annual_primary_fossil_kwh.is_none());
+        assert!(duplicate_heating.issues.iter().any(|item| {
+            item.code == "hot_water_combi_chp_multiple_heating_units_unsupported"
+                && item.path == "spaceHeating.generator"
         }));
 
         // A second hot-water system linked to the same heating CHP would
