@@ -6526,6 +6526,33 @@ mod tests {
                 && item.path == "hotWater.additionalGenerators[0].generator.method1"
         }));
 
+        let mut one_chp_with_boiler = sample.clone();
+        one_chp_with_boiler.space_heating.generator =
+            Generator::Multiple(Box::new(crate::space_heating_chain::MultipleGenerators {
+                generators: vec![
+                    crate::space_heating_chain::PreferredGenerator {
+                        preference: 1,
+                        nominal_power_kw: 6.0,
+                        generator: sample.space_heating.generator.clone(),
+                    },
+                    crate::space_heating_chain::PreferredGenerator {
+                        preference: 2,
+                        nominal_power_kw: 24.0,
+                        generator: input().space_heating.generator,
+                    },
+                ],
+                added_preferred_generator: false,
+                estimated_beta: Vec::new(),
+                source_reference: "CHP with supplementary boiler".into(),
+            }));
+        let supported = assess_building_performance(&one_chp_with_boiler);
+        assert_eq!(
+            supported.status, "calculated_unverified",
+            "{:?}",
+            supported.issues
+        );
+        assert!(supported.annual_primary_fossil_kwh.is_some());
+
         let mut two_heating_chp = sample.clone();
         let heating_chp = two_heating_chp.space_heating.generator.clone();
         two_heating_chp.space_heating.generator =
