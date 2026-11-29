@@ -2724,7 +2724,13 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
     // evidence references and recorded hydraulics do not enter that month.
     if let Some(heating_product) = input.space_heating.generator.micro_chp() {
         let calculation_data = |product: &crate::micro_chp::MicroChp| {
-            let mut value = serde_json::to_value(product).expect("typed CHP serializes");
+            let mut effective = product.clone();
+            effective
+                .standby_loss_kw
+                .get_or_insert(crate::micro_chp::DEFAULT_STANDBY_LOSS_KW);
+            effective.pilot_kw.get_or_insert(0.0);
+            effective.standby_electric_kw.get_or_insert(0.0);
+            let mut value = serde_json::to_value(effective).expect("typed CHP serializes");
             let fields = value.as_object_mut().expect("CHP serializes as object");
             fields.remove("testReportReference");
             fields.remove("hydraulics");
@@ -6500,6 +6506,26 @@ mod tests {
         );
         assert_eq!(
             evidence.annual_primary_fossil_kwh,
+            result.annual_primary_fossil_kwh
+        );
+
+        let mut explicit_defaults = sample.clone();
+        if let HotWaterGenerator::Chp(chp) =
+            &mut explicit_defaults.hot_water.as_mut().unwrap().generator
+        {
+            let product = chp.method1.as_mut().unwrap();
+            product.standby_loss_kw = Some(crate::micro_chp::DEFAULT_STANDBY_LOSS_KW);
+            product.pilot_kw = Some(0.0);
+            product.standby_electric_kw = Some(0.0);
+        }
+        let defaulted = assess_building_performance(&explicit_defaults);
+        assert_eq!(
+            defaulted.status, "calculated_unverified",
+            "{:?}",
+            defaulted.issues
+        );
+        assert_eq!(
+            defaulted.annual_primary_fossil_kwh,
             result.annual_primary_fossil_kwh
         );
 

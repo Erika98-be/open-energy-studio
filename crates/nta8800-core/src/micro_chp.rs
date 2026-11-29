@@ -78,7 +78,7 @@ fn default_efficiencies(kind: MicroChpType) -> Option<((f64, f64), (f64, f64))> 
 }
 
 /// Table 9.38: P_ls;sb 0,4 kW and P_pilot 0 for every listed type.
-const DEFAULT_STANDBY_LOSS_KW: f64 = 0.4;
+pub(crate) const DEFAULT_STANDBY_LOSS_KW: f64 = 0.4;
 
 /// Table 9.36 CGN_FUEL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
