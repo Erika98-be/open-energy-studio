@@ -7544,6 +7544,114 @@ mod tests {
     }
 
     #[test]
+    fn one_exhaust_air_pump_with_separate_electric_kitchen_system_is_calculated() {
+        use crate::domestic_hot_water::{
+            ConnectedTaps, ExhaustAirUse, HotWaterEmission, HotWaterGenerator, ServedTaps,
+        };
+        let mut sample = input();
+        sample.declared_uses.retain(|item| {
+            !matches!(
+                item.service,
+                Service::DomesticHotWater | Service::VentilationFans
+            )
+        });
+        let demand = &mut sample.space_heating.demand;
+        demand.ventilation_flows.clear();
+        demand.ventilation = Some(
+            serde_json::from_value(serde_json::json!({
+                "zoneId": demand.zone_id,
+                "usableFloorAreaM2": demand.usable_floor_area_m2,
+                "category": "residential",
+                "functions": [{"function": "residential", "areaM2": demand.usable_floor_area_m2}],
+                "dwellingCount": 1,
+                "buildingHeightM": 9.0,
+                "constructionYear": 2020,
+                "heatingSetpointC": demand.setpoints.heating_c,
+                "coolingSetpointC": demand.setpoints.cooling_c,
+                "system": {"kind": "single", "unit": {"variant": "c1", "ducts": "luka_a_b_c", "equipmentReference": "synthetic"}},
+                "infiltration": {"method": "measured", "qv10DmPerSM2": 0.4, "sourceReference": "synthetic"},
+                "fans": {"method": "forfait", "current": "dc", "manufactureYear": 2020},
+                "sourceReference": "synthetic"
+            }))
+            .unwrap(),
+        );
+        let mut bathroom = hot_water_system(HotWaterGenerator::HeatPump {
+            declared: None,
+            same_ground_source: false,
+            exhaust_air_source: true,
+            source_correction: None,
+            measured_class: None,
+            outdoor_air_fraction: None,
+        });
+        bathroom.connected_taps = Some(ConnectedTaps {
+            bathrooms: 1,
+            kitchens: 0,
+        });
+        bathroom.emission = HotWaterEmission::Residential {
+            served: ServedTaps::BathroomOnly,
+            kitchen_length_m: None,
+            kitchen_pipe_diameter: None,
+            bathroom_length_m: Some(1.0),
+            source_reference: "drawing".into(),
+        };
+        bathroom.exhaust_air = Some(ExhaustAirUse {
+            ventilation_suitable: true,
+            heating_time_fraction: Vec::new(),
+            declared_flow_m3_per_h: None,
+        });
+        let mut kitchen = hot_water_system(HotWaterGenerator::ElectricInstantaneous);
+        kitchen.connected_taps = Some(ConnectedTaps {
+            bathrooms: 0,
+            kitchens: 1,
+        });
+        kitchen.emission = HotWaterEmission::Residential {
+            served: ServedTaps::KitchenOnly,
+            kitchen_length_m: Some(1.0),
+            kitchen_pipe_diameter: None,
+            bathroom_length_m: None,
+            source_reference: "drawing".into(),
+        };
+        sample.hot_water = Some(bathroom);
+        sample.additional_hot_water_systems = vec![kitchen];
+        let base_flow = crate::ventilation::calculate_ventilation(
+            sample.space_heating.demand.ventilation.as_ref().unwrap(),
+        )
+        .unwrap()
+        .months[0]
+            .heating
+            .required_outdoor_air_m3_per_h;
+        let result = assess_building_performance(&sample);
+        assert_eq!(
+            result.status, "calculated_unverified",
+            "{:?}",
+            result.issues
+        );
+        assert!(result.annual_primary_fossil_kwh.is_some());
+        let fraction = result
+            .hot_water
+            .as_ref()
+            .unwrap()
+            .exhaust_air
+            .as_ref()
+            .unwrap()
+            .time_fraction[0];
+        assert!(fraction > 0.0 && fraction < 1.0);
+        let hot_water_flow =
+            (44.0_f64.max(0.44 * sample.total_usable_floor_area_m2) * 3.6).max(base_flow);
+        let actual_flow = result
+            .space_heating
+            .demand
+            .ventilation
+            .as_ref()
+            .unwrap()
+            .months[0]
+            .heating
+            .required_outdoor_air_m3_per_h;
+        let expected_flow = (1.0 - fraction) * base_flow + fraction * hot_water_flow;
+        assert!((actual_flow - expected_flow).abs() < 1e-9);
+    }
+
+    #[test]
     fn combi_exhaust_air_heat_pump_creates_the_overventilation_block() {
         use crate::domestic_hot_water::{ExhaustAirUse, HotWaterGenerator};
         let mut sample = input();
