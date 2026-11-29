@@ -2672,6 +2672,19 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
             "additionalHotWaterSystems",
         ));
     }
+    // The merged assessment retains one heating-side CHP share; two linked
+    // systems would silently discard the later one.
+    if hot_water_system_list(input)
+        .into_iter()
+        .filter(|(system, _)| crate::domestic_hot_water::combi_chp_heating_link_count(system) > 0)
+        .count()
+        > 1
+    {
+        issues.push(issue(
+            "hot_water_multiple_combi_chp_links_unsupported",
+            "additionalHotWaterSystems",
+        ));
+    }
     for (system, path) in hot_water_system_list(input).into_iter().skip(1) {
         issues.extend(
             validate_hot_water(system, hot_water_context(input), &path)
@@ -6354,6 +6367,33 @@ mod tests {
             micro_chp_month(&product, q_h, row.chp_operating_hours, 744.0, 1.0, false).unwrap();
         let alone_w = micro_chp_month(&product, q_w, t_w, 744.0, 1.0, false).unwrap();
         assert!(joint.input_kwh < alone_h.input_kwh + alone_w.input_kwh);
+
+        // A second hot-water system linked to the same heating CHP would
+        // create another heating share, while the merge retains only one.
+        let mut second = sample.hot_water.clone().unwrap();
+        let first = sample.hot_water.as_mut().unwrap();
+        first.connected_taps = Some(crate::domestic_hot_water::ConnectedTaps {
+            bathrooms: 1,
+            kitchens: 0,
+        });
+        if let HotWaterEmission::Residential { served, .. } = &mut first.emission {
+            *served = ServedTaps::BathroomOnly;
+        }
+        second.connected_taps = Some(crate::domestic_hot_water::ConnectedTaps {
+            bathrooms: 0,
+            kitchens: 1,
+        });
+        if let HotWaterEmission::Residential { served, .. } = &mut second.emission {
+            *served = ServedTaps::KitchenOnly;
+        }
+        sample.additional_hot_water_systems.push(second);
+        let duplicate = assess_building_performance(&sample);
+        assert_eq!(duplicate.status, "invalid");
+        assert!(duplicate.annual_primary_fossil_kwh.is_none());
+        assert!(duplicate.issues.iter().any(|item| {
+            item.code == "hot_water_multiple_combi_chp_links_unsupported"
+                && item.path == "additionalHotWaterSystems"
+        }));
     }
 
     #[test]

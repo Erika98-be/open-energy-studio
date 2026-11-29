@@ -2326,6 +2326,14 @@ pub fn validate_hot_water(
             "additionalGenerators",
         );
     }
+    // One space-heating CHP can contribute only one 13.8.4.8 heating share.
+    // The current assessment keeps a single `combi_chp_heating` month series.
+    if combi_chp_heating_link_count(system) > 1 {
+        push(
+            "hot_water_multiple_combi_chp_links_unsupported",
+            "additionalGenerators",
+        );
+    }
     let units = std::iter::once((
         &system.generator,
         system.nominal_power_kw,
@@ -2925,6 +2933,19 @@ pub(crate) fn exhaust_air_heat_pump_count(system: &HotWaterSystem) -> usize {
             .additional_generators
             .iter()
             .filter(|unit| exhaust_air_heat_pump(&unit.generator))
+            .count()
+}
+
+pub(crate) fn combi_chp_heating_link_count(system: &HotWaterSystem) -> usize {
+    let linked = |generator: &HotWaterGenerator| {
+        matches!(generator, HotWaterGenerator::Chp(chp)
+            if chp.also_space_heating && chp.method1.is_some())
+    };
+    usize::from(linked(&system.generator))
+        + system
+            .additional_generators
+            .iter()
+            .filter(|unit| linked(&unit.generator))
             .count()
 }
 
@@ -4931,6 +4952,25 @@ mod tests {
             "{:?}",
             validate_hot_water(&input, context(), "hotWater")
         );
+        let mut duplicate_link = input.clone();
+        if let HotWaterGenerator::Chp(chp) = &mut duplicate_link.generator {
+            chp.also_space_heating = true;
+        }
+        duplicate_link
+            .additional_generators
+            .push(AdditionalHotWaterGenerator {
+                generator: duplicate_link.generator.clone(),
+                nominal_power_kw: None,
+                exhaust_air: None,
+                declared_share: None,
+                equipment_reference: "second hot-water link".into(),
+            });
+        assert!(validate_hot_water(&duplicate_link, context(), "hotWater")
+            .iter()
+            .any(
+                |item| item.code == "hot_water_multiple_combi_chp_links_unsupported"
+                    && item.path == "hotWater.additionalGenerators"
+            ));
         let result = assess_hot_water(&input, context()).unwrap();
         let jan = &result.months[0];
         let output = jan.generator_output_kwh;
