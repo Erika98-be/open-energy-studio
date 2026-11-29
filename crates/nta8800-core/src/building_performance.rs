@@ -2723,26 +2723,7 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
     // calculation inputs on the linked water generator would be ignored;
     // evidence references and recorded hydraulics do not enter that month.
     if let Some(heating_product) = input.space_heating.generator.micro_chp() {
-        let calculation_data = |product: &crate::micro_chp::MicroChp| {
-            let mut effective = product.clone();
-            effective
-                .standby_loss_kw
-                .get_or_insert(crate::micro_chp::DEFAULT_STANDBY_LOSS_KW);
-            effective.pilot_kw.get_or_insert(0.0);
-            effective.standby_electric_kw.get_or_insert(0.0);
-            let mut value = serde_json::to_value(effective).expect("typed CHP serializes");
-            let fields = value.as_object_mut().expect("CHP serializes as object");
-            fields.remove("testReportReference");
-            fields.remove("hydraulics");
-            if let Some(storage) = fields
-                .get_mut("storage")
-                .and_then(serde_json::Value::as_object_mut)
-            {
-                storage.remove("sourceReference");
-            }
-            value
-        };
-        let heating_value = calculation_data(heating_product);
+        let heating_value = crate::micro_chp::calculation_data(heating_product);
         for (system, path) in hot_water_system_list(input) {
             let generators = std::iter::once((&system.generator, format!("{path}.generator")))
                 .chain(
@@ -2760,10 +2741,9 @@ fn validate(input: &BuildingPerformanceInput, issues: &mut Vec<PerformanceIssue>
             for (generator, generator_path) in generators {
                 if let crate::domestic_hot_water::HotWaterGenerator::Chp(chp) = generator {
                     if chp.also_space_heating
-                        && chp
-                            .method1
-                            .as_ref()
-                            .is_some_and(|product| calculation_data(product) != heating_value)
+                        && chp.method1.as_ref().is_some_and(|product| {
+                            crate::micro_chp::calculation_data(product) != heating_value
+                        })
                     {
                         issues.push(issue(
                             "hot_water_combi_chp_product_mismatch",
@@ -6526,6 +6506,26 @@ mod tests {
         );
         assert_eq!(
             defaulted.annual_primary_fossil_kwh,
+            result.annual_primary_fossil_kwh
+        );
+
+        let mut explicit_point = sample.clone();
+        if let HotWaterGenerator::Chp(chp) =
+            &mut explicit_point.hot_water.as_mut().unwrap().generator
+        {
+            let full_load = &mut chp.method1.as_mut().unwrap().full_load;
+            full_load.thermal_efficiency = Some(0.92);
+            full_load.electric_efficiency = Some(0.04);
+            full_load.electric_power_kw = Some(20.0 * 0.04 / 0.92);
+        }
+        let resolved = assess_building_performance(&explicit_point);
+        assert_eq!(
+            resolved.status, "calculated_unverified",
+            "{:?}",
+            resolved.issues
+        );
+        assert_eq!(
+            resolved.annual_primary_fossil_kwh,
             result.annual_primary_fossil_kwh
         );
 

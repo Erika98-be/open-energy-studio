@@ -80,6 +80,42 @@ fn default_efficiencies(kind: MicroChpType) -> Option<((f64, f64), (f64, f64))> 
 /// Table 9.38: P_ls;sb 0,4 kW and P_pilot 0 for every listed type.
 pub(crate) const DEFAULT_STANDBY_LOSS_KW: f64 = 0.4;
 
+/// Values that enter the month calculation, with table defaults and derived
+/// test-point values resolved. Evidence and recorded hydraulics are omitted.
+pub(crate) fn calculation_data(chp: &MicroChp) -> serde_json::Value {
+    let mut effective = chp.clone();
+    let defaults = default_efficiencies(effective.kind);
+    for (point, fallback) in [
+        (&mut effective.full_load, defaults.map(|values| values.0)),
+        (&mut effective.chp_only, defaults.map(|values| values.1)),
+    ] {
+        if let Some(resolved) = resolve(point, fallback) {
+            point.thermal_efficiency = Some(resolved.thermal_eff);
+            point.electric_efficiency = Some(resolved.electric_eff);
+            point.electric_power_kw = Some(resolved.electric_kw);
+        }
+    }
+    effective
+        .standby_loss_kw
+        .get_or_insert(DEFAULT_STANDBY_LOSS_KW);
+    effective.pilot_kw.get_or_insert(0.0);
+    effective.standby_electric_kw.get_or_insert(0.0);
+    if let Some(storage) = &mut effective.storage {
+        storage.charging_auxiliary_w.get_or_insert(0.0);
+    }
+    let mut value = serde_json::to_value(effective).expect("typed CHP serializes");
+    let fields = value.as_object_mut().expect("CHP serializes as object");
+    fields.remove("testReportReference");
+    fields.remove("hydraulics");
+    if let Some(storage) = fields
+        .get_mut("storage")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        storage.remove("sourceReference");
+    }
+    value
+}
+
 /// Table 9.36 CGN_FUEL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
