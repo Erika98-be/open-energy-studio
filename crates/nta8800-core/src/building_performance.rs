@@ -7649,6 +7649,36 @@ mod tests {
             .required_outdoor_air_m3_per_h;
         let expected_flow = (1.0 - fraction) * base_flow + fraction * hot_water_flow;
         assert!((actual_flow - expected_flow).abs() < 1e-9);
+
+        // The return-air source can also be the additional system. Merging
+        // must retain its ventilation coupling regardless of system order.
+        let mut reversed = sample.clone();
+        std::mem::swap(
+            reversed.hot_water.as_mut().unwrap(),
+            &mut reversed.additional_hot_water_systems[0],
+        );
+        let reversed_result = assess_building_performance(&reversed);
+        assert_eq!(
+            reversed_result.status, "calculated_unverified",
+            "{:?}",
+            reversed_result.issues
+        );
+        assert!(
+            (reversed_result.annual_primary_fossil_kwh.unwrap()
+                - result.annual_primary_fossil_kwh.unwrap())
+            .abs()
+                < 1e-9
+        );
+        let reversed_flow = reversed_result
+            .space_heating
+            .demand
+            .ventilation
+            .as_ref()
+            .unwrap()
+            .months[0]
+            .heating
+            .required_outdoor_air_m3_per_h;
+        assert!((reversed_flow - actual_flow).abs() < 1e-9);
     }
 
     #[test]
