@@ -136,6 +136,11 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   useEffect(() => {
     if (!navigationOpen) return;
     document.querySelector<HTMLButtonElement>('#workflow-navigation .nav-step')?.focus();
+    // The mobile toggle disappears above the CSS breakpoint. Clear the drawer state
+    // there so a later narrow resize cannot leave the work area inert.
+    const onResize = () => {
+      if (window.innerWidth > 700) setNavigationOpen(false);
+    };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -143,7 +148,12 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
       document.querySelector<HTMLButtonElement>('.top-bar-nav-toggle')?.focus();
     };
     window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => {
+      window.removeEventListener('keydown', onEscape);
+      window.removeEventListener('resize', onResize);
+    };
   }, [navigationOpen]);
 
   const openDialog = useCallback((type: DialogType) => {

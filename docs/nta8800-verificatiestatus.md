@@ -1,5 +1,7 @@
 # NTA 8800 verificatiestatus — 30 november 2026
 
+De mobiele werkstappenlade sluit nu automatisch zodra het venster breder wordt dan de 700px-grens waarbij de schakelknop verdwijnt. Daarmee wordt `inert` op het NTA-werkgebied opgeheven en blijft het werkgebied na terugschalen beschikbaar. Een derde gerichte React-proef bewaakt deze overgang bij 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. Visuele desktopcontrole en schermlezertoets blijven open.
+
 De smalle werkstappennavigatie maakt het achterliggende werkgebied en de inspecteur nu `inert` zolang de lade openstaat. Daardoor blijven de bedekte NTA-invoervelden buiten de toetsenbordfocus en de toegankelijkheidsboom. De bestaande gerichte React-proef controleert openen en herstel na navigatie; twee proeven, TypeScript-controle en Vite-build slagen lokaal. Dit is een UI- en toegankelijkheidsgrens; de visuele desktop- en schermlezertoets blijven open en de Rust-rekenroute is ongewijzigd.
 
 Een poging om de lokaal gebouwde UI op `127.0.0.1:3006` samen met de Rust-API op `127.0.0.1:3007` te toetsen is door de opgeslagen browsertoestemming voor de UI-origin geweigerd. De API startte lokaal en is weer gestopt; er is geen browseromweg gebruikt. De eerdere visuele proef op `127.0.0.1:5173` betrof alleen statische UI. De volledige UI-toets met actieve Rust-service blijft daarom open.

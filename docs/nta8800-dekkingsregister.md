@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+De mobiele werkstappenlade sluit bij een venster breder dan 700 px, waar de schakelknop verdwijnt. Zo blijft het werkgebied na een breedteverandering niet `inert`. Een derde gerichte React-proef controleert de overgang naar 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets blijven open.
+
 De smalle werkstappenlade maakt bij openen het bedekte NTA-werkgebied en de inspecteur `inert` en heft dit na navigatie op. De gerichte React-proef bewaakt de toestand samen met de focusovergang; twee proeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets, onafhankelijke *Referentie* en *Attest* blijven open.
 
 De browser weigerde `127.0.0.1:3006` op grond van een opgeslagen origin-toestemming. Daardoor is de UI met actieve Rust-API niet visueel beoordeeld. De eerdere statische UI-proef op `127.0.0.1:5173` blijft geldig voor die beperkte scope; *UI* met actieve service en volledige visuele acceptatie blijven open.
