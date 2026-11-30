@@ -1,6 +1,8 @@
-# NTA 8800 verificatiestatus — 30 november 2026
+# NTA 8800 verificatiestatus — 1 december 2026
 
-De mobiele werkstappenlade sluit nu automatisch zodra het venster breder wordt dan de 700px-grens waarbij de schakelknop verdwijnt. Daarmee wordt `inert` op het NTA-werkgebied opgeheven en blijft het werkgebied na terugschalen beschikbaar. Een derde gerichte React-proef bewaakt deze overgang bij 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. Visuele desktopcontrole en schermlezertoets blijven open.
+De Rust-invoeraudit behandelt warmtepunt-ID's, tapwatertestpunt-ID's, tapprofielen, hulpcomponent-ID's en systeemkoppeling-ID's nu als dubbel wanneer zij alleen in omringende spaties verschillen. Een gecombineerde grensproef toetst de vijf exacte veldpaden; 26 warmtepompgerelateerde kernproeven en rustfmt slagen lokaal. Dit verbetert de eenduidigheid van het invoerdossier; het levert geen nieuwe NTA-rekenroute of onafhankelijke productvalidatie op.
+
+De mobiele werkstappenlade sluit nu automatisch zodra het venster breder wordt dan de 700px-grens waarbij de schakelknop verdwijnt. Daarmee wordt `inert` op het NTA-werkgebied opgeheven en blijft het werkgebied na terugschalen beschikbaar. Een derde gerichte React-proef bewaakt deze overgang bij 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. De [CI op `343eeb45`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46524843380) bevestigt de NTA-gate en Linux-, Windows- en macOS-desktopbuilds; de optionele bouwbewijsjob is overgeslagen. Visuele desktopcontrole en schermlezertoets blijven open.
 
 De smalle werkstappennavigatie maakt het achterliggende werkgebied en de inspecteur nu `inert` zolang de lade openstaat. Daardoor blijven de bedekte NTA-invoervelden buiten de toetsenbordfocus en de toegankelijkheidsboom. De bestaande gerichte React-proef controleert openen en herstel na navigatie; twee proeven, TypeScript-controle en Vite-build slagen lokaal. Dit is een UI- en toegankelijkheidsgrens; de visuele desktop- en schermlezertoets blijven open en de Rust-rekenroute is ongewijzigd.
 

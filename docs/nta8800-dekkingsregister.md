@@ -1,6 +1,8 @@
 # NTA 8800 dekkingsregister
 
-De mobiele werkstappenlade sluit bij een venster breder dan 700 px, waar de schakelknop verdwijnt. Zo blijft het werkgebied na een breedteverandering niet `inert`. Een derde gerichte React-proef controleert de overgang naar 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets blijven open.
+De Rust-invoeraudit signaleert nu ID's van prestatiepunten, tapwatertestpunten, hulpcomponenten en systeemkoppelingen, plus tapprofielen, die alleen in omringende spaties verschillen. Een grensproef bewaakt de vijf veldpaden; 26 warmtepompgerelateerde kernproeven en rustfmt slagen lokaal. Dit versterkt *Audit* en *Test* voor de invoeridentiteit; de onafhankelijke *Referentie* en *Attest* blijven open.
+
+De mobiele werkstappenlade sluit bij een venster breder dan 700 px, waar de schakelknop verdwijnt. Zo blijft het werkgebied na een breedteverandering niet `inert`. Een derde gerichte React-proef controleert de overgang naar 701 px; drie proeven, TypeScript-controle en Vite-build slagen lokaal. De [CI op `343eeb45`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46524843380) bevestigt de NTA-gate en drie desktopplatforms; de optionele bouwbewijsjob is overgeslagen. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets blijven open.
 
 De smalle werkstappenlade maakt bij openen het bedekte NTA-werkgebied en de inspecteur `inert` en heft dit na navigatie op. De gerichte React-proef bewaakt de toestand samen met de focusovergang; twee proeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets, onafhankelijke *Referentie* en *Attest* blijven open.
 

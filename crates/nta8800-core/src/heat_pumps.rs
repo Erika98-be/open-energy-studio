@@ -492,7 +492,7 @@ impl HeatPumpInput {
         let mut point_ids = HashSet::new();
         for (index, point) in self.performance_points.iter().enumerate() {
             let path = format!("performancePoints[{index}]");
-            if point.id.trim().is_empty() || !point_ids.insert(point.id.as_str()) {
+            if point.id.trim().is_empty() || !point_ids.insert(point.id.trim()) {
                 issues.push(HeatPumpIssue {
                     code: "performance_point_id_invalid",
                     field: format!("{path}.id"),
@@ -587,15 +587,14 @@ impl HeatPumpInput {
         }
         for (index, point) in self.dhw_test_points.iter().enumerate() {
             let path = format!("dhwTestPoints[{index}]");
-            if point.id.trim().is_empty() || !dhw_ids.insert(point.id.as_str()) {
+            if point.id.trim().is_empty() || !dhw_ids.insert(point.id.trim()) {
                 issues.push(HeatPumpIssue {
                     code: "dhw_test_id_invalid",
                     field: format!("{path}.id"),
                     message: "DHW test point IDs must be nonempty and unique",
                 });
             }
-            if point.tap_profile.trim().is_empty()
-                || !tap_profiles.insert(point.tap_profile.as_str())
+            if point.tap_profile.trim().is_empty() || !tap_profiles.insert(point.tap_profile.trim())
             {
                 issues.push(HeatPumpIssue {
                     code: "dhw_tap_profile_invalid",
@@ -719,7 +718,7 @@ impl HeatPumpInput {
         }
         for (index, component) in self.auxiliary_components.iter().enumerate() {
             let path = format!("auxiliaryComponents[{index}]");
-            if component.id.trim().is_empty() || !auxiliary_ids.insert(component.id.as_str()) {
+            if component.id.trim().is_empty() || !auxiliary_ids.insert(component.id.trim()) {
                 issues.push(HeatPumpIssue {
                     code: "auxiliary_id_invalid",
                     field: format!("{path}.id"),
@@ -751,7 +750,7 @@ impl HeatPumpInput {
         let mut link_ids = HashSet::new();
         for (index, link) in self.system_links.iter().enumerate() {
             let path = format!("systemLinks[{index}]");
-            if link.id.trim().is_empty() || !link_ids.insert(link.id.as_str()) {
+            if link.id.trim().is_empty() || !link_ids.insert(link.id.trim()) {
                 issues.push(HeatPumpIssue {
                     code: "system_link_id_invalid",
                     field: format!("{path}.id"),
@@ -1335,6 +1334,54 @@ mod tests {
         let mut part_load = pump;
         part_load.performance_points[1].useful_capacity_kw = 3.0;
         assert!(part_load.validate_inputs().is_empty());
+    }
+
+    #[test]
+    fn rejects_whitespace_only_identity_differences_in_heat_pump_records() {
+        let mut input: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../training-data/bcrg-20260044gk-dhw-test-input.json"
+        ))
+        .unwrap();
+        input["dhwTestPoints"][1]["id"] = serde_json::json!(" M ");
+        input["dhwTestPoints"][1]["tapProfile"] = serde_json::json!(" M ");
+        input["performancePoints"] = serde_json::json!([
+            {"id":"p1","service":"domestic_hot_water","sourceTemperatureC":7,
+             "sinkTemperatureC":35,"usefulCapacityKw":5,"inputPowerKw":2,
+             "inputEnergyCarrier":"electricity","testReference":"lab"},
+            {"id":" p1 ","service":"domestic_hot_water","sourceTemperatureC":7,
+             "sinkTemperatureC":35,"usefulCapacityKw":3,"inputPowerKw":1.5,
+             "inputEnergyCarrier":"electricity","testReference":"lab"}
+        ]);
+        input["auxiliaryComponents"] = serde_json::json!([
+            {"id":"fan1","kind":"source_fan","service":"domestic_hot_water",
+             "nominalPowerW":50,"energyCarrier":"electricity",
+             "measurementBoundary":"additional","evidenceReference":"meter"},
+            {"id":" fan1 ","kind":"source_fan","service":"domestic_hot_water",
+             "nominalPowerW":50,"energyCarrier":"electricity",
+             "measurementBoundary":"additional","evidenceReference":"meter"}
+        ]);
+        input["systemLinks"] = serde_json::json!([
+            {"id":"backup1","role":"backup_generator","targetKind":"heating_system",
+             "targetId":"boiler1","evidenceReference":"drawing"},
+            {"id":" backup1 ","role":"backup_generator","targetKind":"heating_system",
+             "targetId":"boiler1","evidenceReference":"drawing"}
+        ]);
+        let pump: HeatPumpInput = serde_json::from_value(input).unwrap();
+        let issues = pump.validate_inputs();
+        for (code, field) in [
+            ("performance_point_id_invalid", "performancePoints[1].id"),
+            ("dhw_test_id_invalid", "dhwTestPoints[1].id"),
+            ("dhw_tap_profile_invalid", "dhwTestPoints[1].tapProfile"),
+            ("auxiliary_id_invalid", "auxiliaryComponents[1].id"),
+            ("system_link_id_invalid", "systemLinks[1].id"),
+        ] {
+            assert!(
+                issues
+                    .iter()
+                    .any(|issue| issue.code == code && issue.field == field),
+                "missing {code} at {field}: {issues:?}"
+            );
+        }
     }
 
     #[test]
