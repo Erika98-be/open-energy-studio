@@ -324,11 +324,11 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
           setNavigationOpen(false);
           document.querySelector<HTMLButtonElement>('.top-bar-nav-toggle')?.focus();
         }} />}
-      <main id="main-content" className="shell-main" tabIndex={-1} aria-labelledby="page-title">
+      <main id="main-content" className="shell-main" tabIndex={-1} aria-labelledby="page-title" inert={navigationOpen}>
         {calculationError && <div className="calculation-input-error" role="alert">{calculationError}</div>}
         <StepRouter project={project} route={route} statuses={statuses} actions={actions} />
       </main>
-      {showInspector && <Inspector onClose={toggleInspector} />}
+      {showInspector && <Inspector onClose={toggleInspector} inert={navigationOpen} />}
       <StatusBar />
 
       {/* Dialogs */}

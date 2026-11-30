@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+De smalle werkstappenlade maakt bij openen het bedekte NTA-werkgebied en de inspecteur `inert` en heft dit na navigatie op. De gerichte React-proef bewaakt de toestand samen met de focusovergang; twee proeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets, onafhankelijke *Referentie* en *Attest* blijven open.
+
 De browser weigerde `127.0.0.1:3006` op grond van een opgeslagen origin-toestemming. Daardoor is de UI met actieve Rust-API niet visueel beoordeeld. De eerdere statische UI-proef op `127.0.0.1:5173` blijft geldig voor die beperkte scope; *UI* met actieve service en volledige visuele acceptatie blijven open.
 
 De mobiele werkstappennavigatie zet de focus bij openen op de eerste stap, na navigatie op de nieuwe paginatitel en bij sluiten via de achtergrond op de werkstappenknop; de achtergrond heeft een expliciet sluitlabel. Twee gerichte React-proeven bevestigen de focusovergangen; TypeScript-controle, Vite-build en diffcontrole slagen lokaal. De [CI op `d21b819d`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46479685988) bevestigt de NTA-gate inclusief deze proeven en drie desktopplatforms; de optionele bouwbewijsjob is overgeslagen. Dit verfijnt *UI*, *Toegankelijkheid* en *Test*; visuele desktop- en schermlezertoets, onafhankelijke *Referentie* en *Attest* blijven open.

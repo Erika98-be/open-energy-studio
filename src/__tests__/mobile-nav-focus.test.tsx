@@ -28,10 +28,12 @@ describe('mobile workflow navigation focus', () => {
     const project = within(navigation).getByRole('button', { name: /^Project/ });
     expect(project).toHaveFocus();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('main-content')).toHaveAttribute('inert');
 
     await user.click(within(navigation).getByRole('button', { name: /^Check/ }));
     await waitFor(() => expect(document.getElementById('page-title')).toHaveFocus());
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('main-content')).not.toHaveAttribute('inert');
   }, SLOW_UI_TEST_MS);
 
   it('returns focus to the toggle when the backdrop closes the workflow', async () => {

@@ -24,7 +24,7 @@ import { InspectorCheckPanel } from './InspectorCheckPanel';
 
 type InspectorTab = 'properties' | 'preview' | 'check';
 
-export function Inspector({ onClose }: { onClose: () => void }) {
+export function Inspector({ onClose, inert }: { onClose: () => void; inert?: boolean }) {
   const { t } = useI18n();
   const { state, dispatch } = useEnergy();
   const preview = state.previewVisible;
@@ -63,7 +63,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <aside className="inspector" aria-label={t('shell.inspector.title')}>
+    <aside className="inspector" aria-label={t('shell.inspector.title')} inert={inert}>
       <div className="inspector-head">
         <div className="inspector-tabs" role="tablist" aria-label={t('shell.inspector.title')} onKeyDown={onTabKey}>
           {tabs.map((item) => (
