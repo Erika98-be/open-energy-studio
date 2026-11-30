@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+Bij 390 px breedte blijft het NTA-invoerwerkgebied nu bruikbaar: de werkstappen staan achter een bereikbare knop in plaats van een vaste zijbalk; de statusbalk toont rekenkernstatus en NTA-editie. De lokale statische UI is visueel gecontroleerd; werkstappen openen, navigeren en sluiten met Escape inclusief focusherstel zijn handmatig bevestigd. TypeScript-controle en Vite-build slagen. Dit versterkt *UI* en *Test* op een smal scherm; een actieve Rust-service, volledige desktopcontrole, onafhankelijke *Referentie* en *Attest* vallen niet onder deze proef.
+
 De MCP-projectprestatie geeft bij één gekoppelde methode-1-WKK plus aanvullende gasketel `calculated_unverified`, een primaire jaarwaarde en gelijke tekst en `structuredContent`. De [CI op `1069e250`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46369809125) bevestigt de NTA-gate en drie desktopplatforms. Dit versterkt *MCP*, *Test* en *Bouwbewijs* voor de positieve toepassingsgrens; onafhankelijke *Referentie* en *Attest* ontbreken.
 
 Een HTTP-projectproef geeft bij één gekoppelde methode-1-WKK plus aanvullende gasketel `calculated_unverified` en een primaire jaarwaarde. Daarmee is de toegestane gemengde opstelling ook na de projectadapter getoetst. Alle 38 HTTP-proeven en de [CI op `1069e250`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46369809125) slagen. Dit versterkt *HTTP*, *Test* en *Bouwbewijs* voor de positieve toepassingsgrens; onafhankelijke *Referentie* en *Attest* ontbreken.

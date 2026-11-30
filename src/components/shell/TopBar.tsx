@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ChevronDown, FilePlus, FolderOpen, MessageSquare, Minus, PanelRight, RefreshCw, Save, Search,
+  ChevronDown, FilePlus, FolderOpen, Menu, MessageSquare, Minus, PanelRight, RefreshCw, Save, Search,
   Settings, Square, Copy, Upload, X, XSquare,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/i18n';
@@ -42,6 +42,8 @@ export interface TopBarProps {
   onRecalculate?: () => void;
   onToggleInspector?: () => void;
   inspectorOpen?: boolean;
+  onToggleNavigation?: () => void;
+  navigationOpen?: boolean;
   recalculating?: boolean;
 }
 
@@ -125,6 +127,9 @@ export function TopBar(props: TopBarProps) {
 
   return (
     <header className="top-bar" onMouseDown={onMouseDown} onDoubleClick={onDoubleClick}>
+      {props.hasDocument && <button type="button" className="top-bar-nav-toggle" aria-label={t('nav.ariaLabel')}
+        aria-controls="workflow-navigation" aria-expanded={props.navigationOpen ?? false}
+        onClick={props.onToggleNavigation}><Menu aria-hidden="true" /></button>}
       <div className="top-bar-brand" data-tauri-drag-region>
         <span className="top-bar-logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

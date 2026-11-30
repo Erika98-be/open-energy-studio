@@ -57,6 +57,8 @@
 .top-bar-winctl button.close:hover { background: var(--error); color: var(--white); }
 .top-bar-winctl button:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
 .top-bar-winctl svg { width: 14px; height: 14px; }
+.top-bar-nav-toggle { display: none; }
+.mobile-nav-backdrop { display: none; }
 
 /* Document tabs inside the top bar */
 .top-bar .document-tabs-bar {
@@ -269,6 +271,35 @@
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
+}
+/* A narrow window gives the work area the full width. Workflow steps remain
+   available from an explicit, keyboard-accessible drawer in the top bar. */
+@media (max-width: 700px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "status"; }
+  .top-bar { gap: var(--space-2); padding-left: var(--space-2); }
+  .top-bar-nav-toggle {
+    display: grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border: 0; border-radius: var(--radius-md); color: var(--fg-1);
+    background: transparent; cursor: pointer;
+  }
+  .top-bar-nav-toggle:hover { background: var(--surface-hover); }
+  .top-bar-nav-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .top-bar-nav-toggle svg { width: 18px; height: 18px; }
+  .top-bar-app-name, .top-bar .document-tabs-bar, .top-bar-drag, .top-bar-winctl { display: none; }
+  .top-bar-brand { width: 26px; }
+  .top-bar-search { margin-left: auto; min-width: 32px; width: 32px; padding: 0 8px; }
+  .top-bar-search .ui-kbd { display: none; }
+  .top-bar-actions { gap: 2px; }
+  .workflow-nav {
+    position: absolute; z-index: 81; top: var(--topbar-h); bottom: var(--statusbar-h);
+    left: 0; width: min(var(--nav-w), 85vw); box-shadow: var(--shadow-3);
+  }
+  .workflow-nav:not(.workflow-nav--mobile-open) { display: none; }
+  .mobile-nav-backdrop {
+    display: block; position: absolute; z-index: 80; inset: var(--topbar-h) 0 var(--statusbar-h);
+    border: 0; background: rgba(0, 0, 0, .45); cursor: pointer;
+  }
+  .page-head { padding: 14px 16px; }
 }
 @media (max-width: 1100px) {
   .overview-grid { grid-template-columns: minmax(0, 1fr); }

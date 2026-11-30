@@ -113,6 +113,7 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
   const [calculationError, setCalculationError] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(initialInspectorOpen);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const exportToast = useToast();
 
   useEffect(() => { setCalculationError(null); }, [project]);
@@ -132,6 +133,18 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
     });
   }, []);
 
+  useEffect(() => {
+    if (!navigationOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setNavigationOpen(false);
+      document.querySelector<HTMLButtonElement>('.top-bar-nav-toggle')?.focus();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [navigationOpen]);
+
   const openDialog = useCallback((type: DialogType) => {
     dispatch({ type: 'OPEN_DIALOG', payload: { type } });
   }, [dispatch]);
@@ -141,6 +154,7 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   }, [dispatch]);
 
   const navigate = useCallback((target: Route) => {
+    setNavigationOpen(false);
     dispatch({ type: 'NAVIGATE', payload: target });
     // "Ga naar" on an item path also selects the item, so the inspector shows it.
     const selection = target.focusPath ? selectionForPath(project, target.focusPath) : null;
@@ -298,8 +312,12 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   return (
     <ShellActionsProvider value={actions}>
       <TopBar hasDocument {...files} onOpenPalette={actions.openPalette} onRecalculate={handleCalculate}
-        onToggleInspector={toggleInspector} inspectorOpen={showInspector} />
-      <WorkflowNav project={project} route={route} statuses={statuses} floorAreaM2={floorArea} actions={actions} />
+        onToggleInspector={toggleInspector} inspectorOpen={showInspector}
+        onToggleNavigation={() => setNavigationOpen((open) => !open)} navigationOpen={navigationOpen} />
+      <WorkflowNav project={project} route={route} statuses={statuses} floorAreaM2={floorArea}
+        mobileOpen={navigationOpen} actions={actions} />
+      {navigationOpen && <button type="button" className="mobile-nav-backdrop" aria-label={t('nav.ariaLabel')}
+        onClick={() => setNavigationOpen(false)} />}
       <main id="main-content" className="shell-main" tabIndex={-1} aria-labelledby="page-title">
         {calculationError && <div className="calculation-input-error" role="alert">{calculationError}</div>}
         <StepRouter project={project} route={route} statuses={statuses} actions={actions} />

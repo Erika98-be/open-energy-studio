@@ -22,6 +22,7 @@ export interface WorkflowNavProps {
   route: Route;
   statuses: Record<StepId, StepStatus>;
   floorAreaM2?: number | null;
+  mobileOpen?: boolean;
   actions: Pick<ShellActions, 'navigate' | 'openSettings' | 'openFeedback' | 'exportUNIEC3' | 'importUNIEC3'
     | 'exportVABI' | 'importVABI' | 'exportModelIFC'>;
 }
@@ -49,7 +50,7 @@ export function stepStateText(t: (key: string, params?: Record<string, string | 
   }
 }
 
-export function WorkflowNav({ project, route, statuses, floorAreaM2, actions }: WorkflowNavProps) {
+export function WorkflowNav({ project, route, statuses, floorAreaM2, mobileOpen, actions }: WorkflowNavProps) {
   const { t, locale } = useI18n();
   const listRef = useRef<HTMLOListElement>(null);
   const tools = useMenu();
@@ -71,7 +72,7 @@ export function WorkflowNav({ project, route, statuses, floorAreaM2, actions }: 
   const city = project.city?.trim();
 
   return (
-    <nav className="workflow-nav" aria-label={t('nav.ariaLabel')}>
+    <nav id="workflow-navigation" className={`workflow-nav${mobileOpen ? ' workflow-nav--mobile-open' : ''}`} aria-label={t('nav.ariaLabel')}>
       <div className="nav-project">
         <div className="nav-project-name" title={project.name}>{project.name || t('app.untitledProject')}</div>
         {(city || floorAreaM2 != null) && <div className="nav-project-meta">

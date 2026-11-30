@@ -71,3 +71,9 @@ button.status-chip:focus-visible { outline: none; box-shadow: var(--focus-ring);
   .status-version-long { display: none; }
   .status-version-short { display: inline; }
 }
+@media (max-width: 700px) {
+  .status-bar { gap: 8px; padding: 0 6px; }
+  .status-bar .status-sep, .status-bar .status-right { display: none; }
+  .status-bar .status-section { gap: 6px; }
+  .status-version { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
