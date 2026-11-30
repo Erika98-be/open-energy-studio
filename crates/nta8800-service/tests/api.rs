@@ -687,6 +687,53 @@ async fn linked_hot_water_chp_with_two_heating_chp_units_is_rejected() {
 }
 
 #[tokio::test]
+async fn linked_hot_water_chp_accepts_equivalent_explicit_test_point_defaults() {
+    let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
+    let product = json!({
+        "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
+        "fullLoad": {"thermalPowerKw": 20.0, "auxiliaryPowerKw": 0.10},
+        "chpOnly": {"thermalPowerKw": 6.0, "auxiliaryPowerKw": 0.06},
+        "standbyAuxiliaryKw": 0.01,
+        "testReportReference": "synthetic protocol fixture"
+    });
+    project["ntaCalculation"]["emission"]["system"] = json!("air_heating");
+    project["ntaCalculation"]["emission"]["balancing"] = json!("not_applicable");
+    project["ntaCalculation"]["generator"] = json!({
+        "kind": "chp", "method1": product, "equipmentReference": "synthetic CHP"
+    });
+    project["ntaCalculation"]["hotWater"]["generator"] = json!({
+        "kind": "chp", "method1": product, "alsoSpaceHeating": true,
+        "equipmentReference": "synthetic CHP"
+    });
+    let (status, body) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project.clone() }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", body["gaps"]);
+    assert_eq!(body["performance"]["status"], "calculated_unverified");
+    let primary = body["performance"]["annualPrimaryFossilKwh"]
+        .as_f64()
+        .expect("annual primary value");
+
+    let water_product = &mut project["ntaCalculation"]["hotWater"]["generator"]["method1"];
+    water_product["fullLoad"]["thermalEfficiency"] = json!(0.92);
+    water_product["fullLoad"]["electricEfficiency"] = json!(0.04);
+    water_product["fullLoad"]["electricPowerKw"] = json!(20.0 * 0.04 / 0.92);
+    water_product["chpOnly"]["thermalEfficiency"] = json!(0.78);
+    water_product["chpOnly"]["electricEfficiency"] = json!(0.14);
+    water_product["chpOnly"]["electricPowerKw"] = json!(6.0 * 0.14 / 0.78);
+    let (status, explicit) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", explicit["gaps"]);
+    assert_eq!(explicit["performance"]["status"], "calculated_unverified");
+    assert_eq!(explicit["performance"]["annualPrimaryFossilKwh"], primary);
+}
+
+#[tokio::test]
 async fn exhaust_air_hot_water_series_with_ventilation_use_calculates_unverified() {
     let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
     let hot_water = &mut project["ntaCalculation"]["hotWater"];
