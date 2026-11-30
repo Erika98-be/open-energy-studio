@@ -157,6 +157,7 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   const navigate = useCallback((target: Route) => {
     setNavigationOpen(false);
     dispatch({ type: 'NAVIGATE', payload: target });
+    // Move focus out of the closing drawer so StepRouter can focus the new page title.
     if (navigationOpen) requestAnimationFrame(() => document.getElementById('main-content')?.focus());
     // "Ga naar" on an item path also selects the item, so the inspector shows it.
     const selection = target.focusPath ? selectionForPath(project, target.focusPath) : null;
