@@ -642,6 +642,51 @@ async fn linked_hot_water_chp_without_heating_chp_is_rejected() {
 }
 
 #[tokio::test]
+async fn linked_hot_water_chp_with_two_heating_chp_units_is_rejected() {
+    let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
+    project["ntaCalculation"]["hotWater"]["generator"] = json!({
+        "kind": "chp",
+        "method1": {
+            "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
+            "fullLoad": {"thermalPowerKw": 24.0, "thermalEfficiency": 0.92, "electricEfficiency": 0.04},
+            "chpOnly": {"thermalPowerKw": 5.5, "thermalEfficiency": 0.78, "electricEfficiency": 0.14},
+            "testReportReference": "synthetic protocol fixture"
+        },
+        "alsoSpaceHeating": true,
+        "equipmentReference": "synthetic CHP"
+    });
+    let heating_chp = json!({
+        "kind": "chp",
+        "method1": project["ntaCalculation"]["hotWater"]["generator"]["method1"],
+        "equipmentReference": "synthetic CHP"
+    });
+    project["ntaCalculation"]["generator"] = json!({
+        "kind": "multiple",
+        "generators": [
+            {"preference": 1, "nominalPowerKw": 6.0, "generator": heating_chp},
+            {"preference": 2, "nominalPowerKw": 6.0, "generator": heating_chp}
+        ],
+        "sourceReference": "two synthetic heating CHP units"
+    });
+    let (status, body) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["performance"]["status"], "invalid");
+    assert!(body["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert!(
+        body["gaps"].as_array().unwrap().iter().any(|gap| {
+            gap["code"] == "hot_water_combi_chp_multiple_heating_units_unsupported"
+                && gap["path"] == "ntaCalculation.generator"
+        }),
+        "{}",
+        body["gaps"]
+    );
+}
+
+#[tokio::test]
 async fn exhaust_air_hot_water_series_with_ventilation_use_calculates_unverified() {
     let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
     let hot_water = &mut project["ntaCalculation"]["hotWater"];
