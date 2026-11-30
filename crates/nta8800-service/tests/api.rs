@@ -687,7 +687,7 @@ async fn linked_hot_water_chp_with_two_heating_chp_units_is_rejected() {
 }
 
 #[tokio::test]
-async fn linked_hot_water_chp_accepts_equivalent_explicit_test_point_defaults() {
+async fn linked_hot_water_chp_distinguishes_equivalent_defaults_from_product_mismatch() {
     let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
     let product = json!({
         "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
@@ -725,12 +725,35 @@ async fn linked_hot_water_chp_accepts_equivalent_explicit_test_point_defaults() 
     water_product["chpOnly"]["electricPowerKw"] = json!(6.0 * 0.14 / 0.78);
     let (status, explicit) = post(
         "/v1/nta8800/project/performance",
-        json!({ "project": project }),
+        json!({ "project": project.clone() }),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{}", explicit["gaps"]);
     assert_eq!(explicit["performance"]["status"], "calculated_unverified");
     assert_eq!(explicit["performance"]["annualPrimaryFossilKwh"], primary);
+
+    project["ntaCalculation"]["hotWater"]["generator"]["method1"]["standbyLossKw"] = json!(0.2);
+    let (status, mismatch) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project }),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        mismatch["gaps"]
+    );
+    assert_eq!(mismatch["performance"]["status"], "invalid");
+    assert!(mismatch["performance"]["annualPrimaryFossilKwh"].is_null());
+    assert!(
+        mismatch["gaps"].as_array().unwrap().iter().any(|gap| {
+            gap["code"] == "hot_water_combi_chp_product_mismatch"
+                && gap["path"] == "ntaCalculation.hotWater.generator.method1"
+        }),
+        "{}",
+        mismatch["gaps"]
+    );
 }
 
 #[tokio::test]
