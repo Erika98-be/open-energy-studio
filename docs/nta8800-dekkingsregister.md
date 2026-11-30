@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+De MCP-projectprestatie geeft bij één gekoppelde methode-1-WKK plus aanvullende gasketel `calculated_unverified`, een primaire jaarwaarde en gelijke tekst en `structuredContent`. De gerichte proef slaagt lokaal. Dit versterkt *MCP* en *Test* voor de positieve toepassingsgrens; onafhankelijke *Referentie* en *Attest* ontbreken.
+
 Een HTTP-projectproef geeft bij één gekoppelde methode-1-WKK plus aanvullende gasketel `calculated_unverified` en een primaire jaarwaarde. Daarmee is de toegestane gemengde opstelling ook na de projectadapter getoetst. Alle 38 HTTP-proeven slagen lokaal. Dit versterkt *HTTP* en *Test* voor de positieve toepassingsgrens; onafhankelijke *Referentie* en *Attest* ontbreken.
 
 De MCP-projectprestatie bewaakt bij gelijke gekoppelde methode-1-WKK-productgegevens een `calculated_unverified` jaarwaarde en weigert een afwijkend tapwater-standbyverlies met `hot_water_combi_chp_product_mismatch` op `ntaCalculation.hotWater.generator.method1`. Het negatieve resultaat bevat geen primaire jaarwaarde; positieve en negatieve MCP-tekst zijn gelijk aan `structuredContent`. De gerichte proef slaagt lokaal. Dit versterkt *MCP*, *Audit* en *Test* voor synthetische invoer; onafhankelijke *Referentie* en *Attest* ontbreken.

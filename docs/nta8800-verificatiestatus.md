@@ -1,5 +1,7 @@
 # NTA 8800 verificatiestatus — 30 november 2026
 
+Ook de MCP-projectprestatie bewaakt de positieve gemengde opstelling van één gekoppelde methode-1-WKK met een aanvullende gasketel. Zij geeft `calculated_unverified`, een primaire jaarwaarde en identieke tekst en `structuredContent`. De gerichte proef slaagt lokaal; zij controleert de protocoloverdracht van een synthetische opstelling en geen onafhankelijke normuitkomst.
+
 Een HTTP-projectprestatieproef bewaakt nu dat één gekoppelde methode-1-WKK voor ruimteverwarming met een aanvullende gasketel wél een `calculated_unverified` primaire jaarwaarde oplevert. Daarmee is de protocolgrens voor meerdere verwarmingsopwekkers ook aan de positieve kant getoetst. Alle 38 HTTP-proeven slagen lokaal; de opstelling en uitkomst zijn synthetisch en niet onafhankelijk geverifieerd.
 
 De MCP-projectprestatie bewaakt nu dezelfde gekoppelde WKK-productgrens als HTTP. Bij gelijke methode-1-productgegevens geeft de tool `calculated_unverified` met een primaire jaarwaarde; een afwijkend tapwater-standbyverlies geeft `hot_water_combi_chp_product_mismatch` op `ntaCalculation.hotWater.generator.method1`, `invalid` en geen jaarwaarde. Zowel de positieve als negatieve MCP-tekst komt overeen met `structuredContent`. De gerichte proef slaagt lokaal; het gaat om synthetische invoer en interne protocolconsistentie.

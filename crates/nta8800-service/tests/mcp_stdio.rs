@@ -2318,6 +2318,61 @@ fn project_performance_mcp_distinguishes_coupled_chp_product_mismatch() {
 }
 
 #[test]
+fn project_performance_mcp_keeps_coupled_chp_with_supplementary_boiler() {
+    let mut project: Value = serde_json::from_str(include_str!(
+        "../../../training-data/nta8800-example-terraced-dwelling.json"
+    ))
+    .unwrap();
+    let product = json!({
+        "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
+        "fullLoad": {"thermalPowerKw": 20.0, "auxiliaryPowerKw": 0.10},
+        "chpOnly": {"thermalPowerKw": 6.0, "auxiliaryPowerKw": 0.06},
+        "standbyAuxiliaryKw": 0.01,
+        "testReportReference": "synthetic protocol fixture"
+    });
+    project["ntaCalculation"]["emission"]["system"] = json!("air_heating");
+    project["ntaCalculation"]["emission"]["balancing"] = json!("not_applicable");
+    let boiler = project["ntaCalculation"]["generator"].clone();
+    project["ntaCalculation"]["generator"] = json!({
+        "kind": "multiple",
+        "generators": [
+            {"preference": 1, "nominalPowerKw": 6.0, "generator": {
+                "kind": "chp", "method1": product, "equipmentReference": "synthetic CHP"
+            }},
+            {"preference": 2, "nominalPowerKw": 24.0, "generator": boiler}
+        ],
+        "sourceReference": "CHP with supplementary boiler"
+    });
+    project["ntaCalculation"]["hotWater"]["generator"] = json!({
+        "kind": "chp", "method1": product, "alsoSpaceHeating": true,
+        "equipmentReference": "synthetic CHP"
+    });
+    let mut server = Server::start();
+    server.request(
+        1,
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "combi-chp-boiler-test", "version": "1"}
+        }),
+    );
+    server.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    let response = server.request(
+        2,
+        "tools/call",
+        json!({"name": "calculate_project_performance", "arguments": {"project": project}}),
+    );
+    assert_eq!(response["isError"], false, "{response}");
+    let assessment = &response["structuredContent"];
+    assert_eq!(assessment["status"], "calculated_unverified");
+    assert!(assessment["performance"]["annualPrimaryFossilKwh"].is_number());
+    assert_eq!(
+        serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap()).unwrap(),
+        *assessment
+    );
+}
+
+#[test]
 fn project_performance_mcp_rejects_separate_exhaust_air_hot_water_systems() {
     let mut project: Value = serde_json::from_str(include_str!(
         "../../../training-data/nta8800-example-terraced-dwelling.json"
