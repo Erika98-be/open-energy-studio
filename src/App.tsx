@@ -135,6 +135,7 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
 
   useEffect(() => {
     if (!navigationOpen) return;
+    document.querySelector<HTMLButtonElement>('#workflow-navigation .nav-step')?.focus();
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -156,10 +157,11 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
   const navigate = useCallback((target: Route) => {
     setNavigationOpen(false);
     dispatch({ type: 'NAVIGATE', payload: target });
+    if (navigationOpen) requestAnimationFrame(() => document.getElementById('main-content')?.focus());
     // "Ga naar" on an item path also selects the item, so the inspector shows it.
     const selection = target.focusPath ? selectionForPath(project, target.focusPath) : null;
     if (selection) dispatch({ type: 'SELECT_ITEM', payload: selection });
-  }, [dispatch, project]);
+  }, [dispatch, navigationOpen, project]);
 
   const handleCalculate = useCallback(() => {
     kernel?.refresh();
@@ -316,8 +318,11 @@ function ActiveDocumentShell({ files, paletteOpen, setPaletteOpen }: {
         onToggleNavigation={() => setNavigationOpen((open) => !open)} navigationOpen={navigationOpen} />
       <WorkflowNav project={project} route={route} statuses={statuses} floorAreaM2={floorArea}
         mobileOpen={navigationOpen} actions={actions} />
-      {navigationOpen && <button type="button" className="mobile-nav-backdrop" aria-label={t('nav.ariaLabel')}
-        onClick={() => setNavigationOpen(false)} />}
+      {navigationOpen && <button type="button" className="mobile-nav-backdrop" aria-label={t('nav.close')}
+        onClick={() => {
+          setNavigationOpen(false);
+          document.querySelector<HTMLButtonElement>('.top-bar-nav-toggle')?.focus();
+        }} />}
       <main id="main-content" className="shell-main" tabIndex={-1} aria-labelledby="page-title">
         {calculationError && <div className="calculation-input-error" role="alert">{calculationError}</div>}
         <StepRouter project={project} route={route} statuses={statuses} actions={actions} />

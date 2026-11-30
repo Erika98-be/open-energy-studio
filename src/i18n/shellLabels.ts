@@ -5,6 +5,7 @@
  */
 export const shellLabelsNl: Record<string, string> = {
   'nav.ariaLabel': 'Werkstappen',
+  'nav.close': 'Werkstappen sluiten',
   'nav.skip': 'Naar inhoud',
   'nav.group.input': 'Invoer',
   'nav.group.calculation': 'Berekening',
@@ -156,6 +157,7 @@ export const shellLabelsNl: Record<string, string> = {
 
 export const shellLabelsEn: Record<string, string> = {
   'nav.ariaLabel': 'Workflow steps',
+  'nav.close': 'Close workflow steps',
   'nav.skip': 'Skip to content',
   'nav.group.input': 'Input',
   'nav.group.calculation': 'Calculation',
