@@ -757,6 +757,43 @@ async fn linked_hot_water_chp_distinguishes_equivalent_defaults_from_product_mis
 }
 
 #[tokio::test]
+async fn linked_hot_water_chp_with_supplementary_boiler_keeps_annual_result() {
+    let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
+    let product = json!({
+        "kind": "stirling_engine", "fuel": "natural_gas", "location": "heated_space",
+        "fullLoad": {"thermalPowerKw": 20.0, "auxiliaryPowerKw": 0.10},
+        "chpOnly": {"thermalPowerKw": 6.0, "auxiliaryPowerKw": 0.06},
+        "standbyAuxiliaryKw": 0.01,
+        "testReportReference": "synthetic protocol fixture"
+    });
+    project["ntaCalculation"]["emission"]["system"] = json!("air_heating");
+    project["ntaCalculation"]["emission"]["balancing"] = json!("not_applicable");
+    let boiler = project["ntaCalculation"]["generator"].clone();
+    project["ntaCalculation"]["generator"] = json!({
+        "kind": "multiple",
+        "generators": [
+            {"preference": 1, "nominalPowerKw": 6.0, "generator": {
+                "kind": "chp", "method1": product, "equipmentReference": "synthetic CHP"
+            }},
+            {"preference": 2, "nominalPowerKw": 24.0, "generator": boiler}
+        ],
+        "sourceReference": "CHP with supplementary boiler"
+    });
+    project["ntaCalculation"]["hotWater"]["generator"] = json!({
+        "kind": "chp", "method1": product, "alsoSpaceHeating": true,
+        "equipmentReference": "synthetic CHP"
+    });
+    let (status, body) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", body["gaps"]);
+    assert_eq!(body["performance"]["status"], "calculated_unverified");
+    assert!(body["performance"]["annualPrimaryFossilKwh"].is_number());
+}
+
+#[tokio::test]
 async fn exhaust_air_hot_water_series_with_ventilation_use_calculates_unverified() {
     let mut project = without_nulls(fixture("nta8800-example-terraced-dwelling.json"));
     let hot_water = &mut project["ntaCalculation"]["hotWater"];
