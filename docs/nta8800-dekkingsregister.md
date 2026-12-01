@@ -1,6 +1,8 @@
 # NTA 8800 dekkingsregister
 
-De warmtepompeditor weigert een nieuw tapprofiel wanneer een eerder opgeslagen profiel alleen in omringende spaties verschilt. Een proef met een geïmporteerd profiel en alle 19 inventarisproeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Audit* en *Test* voor invoerconsistentie; normatieve tapwateruitkomst, onafhankelijke *Referentie* en *Attest* blijven open.
+De projectaudit weigert warmtepomp-ID's die alleen in omringende spaties verschillen. Een afzonderlijke set bewaart de exacte ID's voor systeemkoppelingen. Een grensproef, alle 1069 kernunittests, kern-Clippy en rustfmt slagen lokaal. Dit versterkt *Audit* en *Test* voor projectbrede identiteit; onafhankelijke *Referentie* en *Attest* blijven open.
+
+De warmtepompeditor weigert een nieuw tapprofiel wanneer een eerder opgeslagen profiel alleen in omringende spaties verschilt. Een proef met een geïmporteerd profiel en alle 19 inventarisproeven, TypeScript-controle en Vite-build slagen lokaal. De [CI op `13a1b9ab`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46551548135) bevestigt de NTA-gate en drie desktopplatforms; de optionele bouwbewijsjob is overgeslagen. Dit versterkt *UI*, *Audit* en *Test* voor invoerconsistentie; normatieve tapwateruitkomst, onafhankelijke *Referentie* en *Attest* blijven open.
 
 De Rust-invoeraudit signaleert nu ID's van prestatiepunten, tapwatertestpunten, hulpcomponenten en systeemkoppelingen, plus tapprofielen, die alleen in omringende spaties verschillen. Een grensproef bewaakt de vijf veldpaden; 26 warmtepompgerelateerde kernproeven en rustfmt slagen lokaal. De [CI op `074111cc`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46535218587) bevestigt de NTA-gate en drie desktopplatforms; de optionele bouwbewijsjob is overgeslagen. Dit versterkt *Audit* en *Test* voor de invoeridentiteit; de onafhankelijke *Referentie* en *Attest* blijven open.
 

@@ -1009,6 +1009,7 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
     let mut auxiliary_component_count = 0;
     let mut system_link_count = 0;
     let mut classified_heat_pump_ids = HashSet::new();
+    let mut canonical_heat_pump_ids = HashSet::new();
     let mut classified_pumps: Vec<(String, HeatPumpInput)> = Vec::new();
     // These legacy collections have no classified heat-pump calculation
     // route. Reject supplied metadata rather than silently omitting it.
@@ -1089,7 +1090,8 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                 auxiliary_component_count += pump.auxiliary_components.len();
                 system_link_count += pump.system_links.len();
                 classified_pumps.push((format!("{path}.ntaHeatPump"), pump.clone()));
-                if !classified_heat_pump_ids.insert(pump.id.clone()) {
+                classified_heat_pump_ids.insert(pump.id.clone());
+                if !canonical_heat_pump_ids.insert(pump.id.trim().to_owned()) {
                     issues.push(issue(
                         Severity::Error,
                         "heat_pump_id_duplicate",
@@ -1215,7 +1217,8 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                     auxiliary_component_count += pump.auxiliary_components.len();
                     system_link_count += pump.system_links.len();
                     classified_pumps.push((format!("{path}.ntaHeatPump"), pump.clone()));
-                    if !classified_heat_pump_ids.insert(pump.id.clone()) {
+                    classified_heat_pump_ids.insert(pump.id.clone());
+                    if !canonical_heat_pump_ids.insert(pump.id.trim().to_owned()) {
                         issues.push(issue(
                             Severity::Error,
                             "heat_pump_id_duplicate",
@@ -1304,7 +1307,8 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
         system_link_count += pump.system_links.len();
         let path = format!("ntaHeatPumps[{index}]");
         classified_pumps.push((path.clone(), pump.clone()));
-        if !classified_heat_pump_ids.insert(pump.id.clone()) {
+        classified_heat_pump_ids.insert(pump.id.clone());
+        if !canonical_heat_pump_ids.insert(pump.id.trim().to_owned()) {
             issues.push(issue(
                 Severity::Error,
                 "heat_pump_id_duplicate",
@@ -3525,6 +3529,29 @@ mod tests {
             .issues
             .iter()
             .any(|item| item.code == "heat_pump_zone_missing"));
+    }
+
+    #[test]
+    fn rejects_heat_pump_ids_that_differ_only_in_padding() {
+        let mut value = sample();
+        let asset = json!({
+            "id": "hp", "servedZoneIds": ["z1"],
+            "source": "surface_water", "sink": "hydronic", "drive": "electric_compression",
+            "reversible": true, "hybrid": false, "booster": false,
+            "performanceEvidence": {"kind": "normative_default", "reference": null}
+        });
+        let mut padded = asset.clone();
+        padded["id"] = json!(" hp ");
+        value["ntaHeatPumps"] = json!([asset, padded]);
+        let result = assess_json(value).unwrap();
+        assert_eq!(result.status, "invalid");
+        assert!(
+            result
+                .issues
+                .iter()
+                .any(|item| item.code == "heat_pump_id_duplicate"
+                    && item.path == "ntaHeatPumps[1].id")
+        );
     }
 
     #[test]
