@@ -2314,7 +2314,7 @@ fn audit_served_zones(
                 "Heat pump references a calculation zone that does not exist",
             ));
         }
-        if !seen.insert(zone_id.as_str()) {
+        if !seen.insert(zone_id.trim()) {
             issues.push(issue(
                 Severity::Error,
                 "heat_pump_zone_duplicate",
@@ -3797,13 +3797,13 @@ mod tests {
     fn audits_zone_links_for_embedded_and_standalone_heat_pumps() {
         let mut value = sample();
         let pump = json!({
-            "id": "hp-1", "servedZoneIds": ["z1", "z1", "unknown"],
+            "id": "hp-1", "servedZoneIds": ["z1", " z1 ", "unknown"],
             "source": "outdoor_air", "sink": "hydronic", "drive": "electric_compression",
             "reversible": false, "hybrid": false, "booster": false,
             "performanceEvidence": {"kind": "normative_default", "reference": null}
         });
         value["heatingSystems"] = json!([{
-            "id": "hp-1", "type": "heat_pump_air", "ntaHeatPump": pump
+            "id": "hp-1", "type": "heat_pump_air", "ntaHeatPump": pump.clone()
         }]);
         let result = assess_json(value).unwrap();
         assert_eq!(result.status, "invalid");
@@ -3817,6 +3817,21 @@ mod tests {
             .iter()
             .any(|item| item.code == "heat_pump_zone_missing"
                 && item.path == "heatingSystems[0].ntaHeatPump.servedZoneIds[2]"));
+
+        let mut value = sample();
+        value["ntaHeatPumps"] = json!([pump]);
+        let result = assess_json(value).unwrap();
+        assert_eq!(result.status, "invalid");
+        assert!(result
+            .issues
+            .iter()
+            .any(|item| item.code == "heat_pump_zone_duplicate"
+                && item.path == "ntaHeatPumps[0].servedZoneIds[1]"));
+        assert!(result
+            .issues
+            .iter()
+            .any(|item| item.code == "heat_pump_zone_missing"
+                && item.path == "ntaHeatPumps[0].servedZoneIds[2]"));
     }
 
     #[test]

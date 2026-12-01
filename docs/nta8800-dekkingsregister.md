@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+Bij zowel ingebedde als losse warmtepompen meldt de Rust-audit een dubbele bediende zone wanneer de ID alleen in omringende spaties verschilt; een exacte verwijzing naar een niet-bestaande ID blijft afzonderlijk een fout. De grensproef bewaakt beide foutcodes en veldpaden; alle 1072 kernunittests, kern-Clippy en rustfmt slagen lokaal. Dit versterkt *Audit* en *Test* voor zonekoppelingen; normatieve warmtepomprekenroutes, onafhankelijke *Referentie* en *Attest* blijven open.
+
 De [herbouwproef op `521a8f3f`](nta8800-installer-herbouw-2026-12-01-521a8f3f.md) bevestigt bytegelijke Linux-`.deb`, AppImage en Windows-NSIS uit twee CI-pogingen op dezelfde broncommit en runnerklassen. De macOS-DMG verschilt 14 bytes, hoewel de vier uitgepakte gewone bestanden inhoudelijk gelijk zijn. Beide pogingen slaagden met de NTA-gate en drie desktopplatforms. Dit versterkt *Bouwbewijs* voor drie pakketformaten; bytegelijke macOS-pakketten, onafhankelijke *Referentie*, visuele desktoptoets en *Attest* blijven open.
 
 De vier installerartefacten van de [CI op `4f292312`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46605960865) zijn afzonderlijk gedownload en opnieuw tegen hun CI-manifest en volledige broncommit gehasht; alle vier slagen. De exacte hashes en beperkingen staan in het [verificatiedossier](nta8800-verificatiestatus.md). Dit versterkt *Bouwbewijs* voor artefactintegriteit op die broncommit. Een tweede build op dezelfde broncommit, installatie- en visuele desktoptoets blijven voor die proef open.
