@@ -481,14 +481,19 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
     audit_system_records(&project.hot_water_systems, "hotWaterSystems", &mut issues);
 
     let mut zone_ids = HashSet::new();
+    let mut canonical_zone_ids = HashSet::new();
     let mut surface_ids = HashSet::new();
     let mut window_ids = HashSet::new();
     let mut thermal_bridge_ids = HashSet::new();
     let mut construction_ids = HashSet::new();
+    let mut canonical_construction_ids = HashSet::new();
     for (index, construction) in project.constructions.iter().enumerate() {
         let path = format!("constructions[{index}]");
         let id = construction.get("id").and_then(Value::as_str).unwrap_or("");
-        if id.trim().is_empty() || !construction_ids.insert(id) {
+        if !id.trim().is_empty() {
+            construction_ids.insert(id);
+        }
+        if id.trim().is_empty() || !canonical_construction_ids.insert(id.trim()) {
             issues.push(issue(
                 Severity::Error,
                 "construction_id_invalid",
@@ -575,7 +580,10 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
         let mut zone_geometry_complete = true;
         let mut zone_gross_area_m2 = 0.0;
         let mut zone_window_area_m2 = 0.0;
-        if zone.id.trim().is_empty() || !zone_ids.insert(zone.id.as_str()) {
+        if !zone.id.trim().is_empty() {
+            zone_ids.insert(zone.id.as_str());
+        }
+        if zone.id.trim().is_empty() || !canonical_zone_ids.insert(zone.id.trim()) {
             zone_geometry_complete = false;
             issues.push(issue(
                 Severity::Error,
@@ -642,7 +650,7 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                 classified_bridge_boundary_count += 1;
             }
             let id = bridge.get("id").and_then(Value::as_str).unwrap_or("");
-            if id.trim().is_empty() || !thermal_bridge_ids.insert(id) {
+            if id.trim().is_empty() || !thermal_bridge_ids.insert(id.trim()) {
                 issues.push(issue(
                     Severity::Error,
                     "thermal_bridge_id_invalid",
@@ -701,7 +709,7 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                 classified_point_boundary_count += 1;
             }
             let id = bridge.get("id").and_then(Value::as_str).unwrap_or("");
-            if id.trim().is_empty() || !thermal_bridge_ids.insert(id) {
+            if id.trim().is_empty() || !thermal_bridge_ids.insert(id.trim()) {
                 issues.push(issue(
                     Severity::Error,
                     "point_bridge_id_invalid",
@@ -768,7 +776,7 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                 classified_surface_boundary_count += 1;
             }
             let surface_id = surface.get("id").and_then(Value::as_str).unwrap_or("");
-            if surface_id.trim().is_empty() || !surface_ids.insert(surface_id) {
+            if surface_id.trim().is_empty() || !surface_ids.insert(surface_id.trim()) {
                 zone_geometry_complete = false;
                 issues.push(issue(
                     Severity::Error,
@@ -830,7 +838,7 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
                     for (window_index, window) in windows.iter().enumerate() {
                         let window_path = format!("{path}.windows[{window_index}]");
                         let window_id = window.get("id").and_then(Value::as_str).unwrap_or("");
-                        if window_id.trim().is_empty() || !window_ids.insert(window_id) {
+                        if window_id.trim().is_empty() || !window_ids.insert(window_id.trim()) {
                             zone_geometry_complete = false;
                             issues.push(issue(
                                 Severity::Error,
@@ -2402,6 +2410,49 @@ mod tests {
         assert_eq!(geometry.gross_surface_area_m2, 50.0);
         assert_eq!(geometry.window_area_m2, 0.0);
         assert_eq!(geometry.remaining_opaque_area_m2, 50.0);
+    }
+
+    #[test]
+    fn rejects_whitespace_equivalent_project_geometry_ids() {
+        let mut value = sample();
+        value["constructions"] = json!([
+            {"id": "c", "rcValue": 5.0, "uValue": 0.2, "layers": []},
+            {"id": " c ", "rcValue": 5.0, "uValue": 0.2, "layers": []}
+        ]);
+        value["zones"] = json!([{
+            "id": "z1", "floorArea": 100.0, "volume": 250.0,
+            "surfaces": [
+                {"id": "wall", "area": 50.0, "zoneId": "z1", "constructionId": "c",
+                 "windows": [
+                    {"id": "w", "area": 2.0, "surfaceId": "wall", "uValue": 1.0, "gValue": 0.5},
+                    {"id": " w ", "area": 2.0, "surfaceId": "wall", "uValue": 1.0, "gValue": 0.5}
+                 ]},
+                {"id": " wall ", "area": 10.0, "zoneId": "z1", "constructionId": "c", "windows": []}
+            ],
+            "thermalBridges": [
+                {"id": "b", "length": 1.0, "psiValue": 0.05, "zoneId": "z1"},
+                {"id": " b ", "length": 1.0, "psiValue": 0.05, "zoneId": "z1"}
+            ]
+        }, {
+            "id": " z1 ", "floorArea": 10.0, "volume": 25.0, "surfaces": []
+        }]);
+        let result = assess_json(value).unwrap();
+        assert_eq!(result.status, "invalid");
+        for (code, path) in [
+            ("construction_id_invalid", "constructions[1].id"),
+            ("zone_id_invalid", "zones[1].id"),
+            ("surface_id_invalid", "zones[0].surfaces[1].id"),
+            ("window_id_invalid", "zones[0].surfaces[0].windows[1].id"),
+            ("thermal_bridge_id_invalid", "zones[0].thermalBridges[1].id"),
+        ] {
+            assert!(
+                result
+                    .issues
+                    .iter()
+                    .any(|issue| issue.code == code && issue.path == path),
+                "{code} at {path}"
+            );
+        }
     }
 
     #[test]
