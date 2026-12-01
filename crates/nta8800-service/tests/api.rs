@@ -1038,6 +1038,34 @@ async fn hot_water_series_without_source_temperature_evidence_is_rejected() {
     }
 }
 
+#[tokio::test]
+async fn heat_pump_duplicate_served_zone_is_rejected_at_exact_input_path() {
+    let mut project = without_nulls(fixture("nta8800-project-performance-synthetic.json"));
+    project["ntaHeatPumps"] = json!([{
+        "id": "hp-1", "servedZoneIds": ["z1", " z1 "],
+        "source": "outdoor_air", "sink": "hydronic",
+        "drive": "electric_compression", "reversible": false,
+        "hybrid": false, "booster": false,
+        "performanceEvidence": {"kind": "normative_default"}
+    }]);
+    let (status, body) = post(
+        "/v1/nta8800/project/performance",
+        json!({ "project": project }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["status"], "invalid", "{body}");
+    assert!(body["performance"].is_null());
+    assert!(body["labelData"].is_null());
+    assert!(
+        body["gaps"].as_array().unwrap().iter().any(|gap| {
+            gap["code"] == "heat_pump_zone_duplicate"
+                && gap["path"] == "ntaHeatPumps[0].servedZoneIds[1]"
+        }),
+        "{body}"
+    );
+}
+
 fn project_request(project: &Value) -> Request<Body> {
     Request::post("/v1/nta8800/project/performance")
         .header("content-type", "application/json")

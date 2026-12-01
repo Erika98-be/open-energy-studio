@@ -2900,6 +2900,49 @@ fn project_performance_mcp_rejects_duplicate_legacy_system_id() {
 }
 
 #[test]
+fn project_performance_mcp_rejects_duplicate_heat_pump_served_zone() {
+    let mut project: Value = serde_json::from_str(include_str!(
+        "../../../training-data/nta8800-project-performance-synthetic.json"
+    ))
+    .unwrap();
+    project["ntaHeatPumps"] = json!([{
+        "id": "hp-1", "servedZoneIds": ["z1", " z1 "],
+        "source": "outdoor_air", "sink": "hydronic",
+        "drive": "electric_compression", "reversible": false,
+        "hybrid": false, "booster": false,
+        "performanceEvidence": {"kind": "normative_default"}
+    }]);
+    let mut server = Server::start();
+    server.request(
+        1,
+        "initialize",
+        json!({
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "duplicate-pump-zone-project-test", "version": "1"}
+        }),
+    );
+    server.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    let response = server.request(
+        2,
+        "tools/call",
+        json!({"name": "calculate_project_performance", "arguments": {"project": project}}),
+    );
+    assert_eq!(response["isError"], true, "{response}");
+    let assessment = &response["structuredContent"];
+    assert_eq!(assessment["status"], "invalid");
+    assert!(assessment["performance"].is_null());
+    assert!(assessment["labelData"].is_null());
+    assert!(assessment["gaps"].as_array().unwrap().iter().any(|gap| {
+        gap["code"] == "heat_pump_zone_duplicate"
+            && gap["path"] == "ntaHeatPumps[0].servedZoneIds[1]"
+    }));
+    assert_eq!(
+        serde_json::from_str::<Value>(response["content"][0]["text"].as_str().unwrap()).unwrap(),
+        *assessment
+    );
+}
+
+#[test]
 fn project_performance_mcp_rejects_blank_project_name() {
     let mut project: Value = serde_json::from_str(include_str!(
         "../../../training-data/nta8800-project-performance-synthetic.json"
