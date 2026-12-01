@@ -1,5 +1,7 @@
 # NTA 8800 verificatiestatus — 1 december 2026
 
+De [herbouwproef op `521a8f3f`](nta8800-installer-herbouw-2026-12-01-521a8f3f.md) vergelijkt twee afzonderlijk gedownloade en tegen hun manifest en broncommit gecontroleerde CI-pogingen. De Linux-`.deb`, AppImage en Windows-NSIS zijn per formaat bytegelijk. De macOS-DMG verschilt 14 bytes en heeft een andere hash; de vier met `7z` uitgepakte gewone bestanden zijn inhoudelijk gelijk. De NTA-gate en drie platformjobs slaagden in beide pogingen. Dit is bouwbewijs binnen dezelfde runnerklassen; reproduceerbare macOS-pakketbytes, onafhankelijke NTA-referenties, visuele desktoptoets en attestering blijven open.
+
 De installerartefacten van de [CI op `4f292312`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46605960865) zijn na de run afzonderlijk gedownload en op deze werkplek opnieuw gehasht met `scripts/verify-nta-installer.mjs`. Het manifest is telkens gecontroleerd tegen de volledige broncommit `4f2923121c05004f3463dcb3e198ae5a4dc60e16`; alle vier bestanden komen byte voor byte overeen met hun CI-manifest:
 
 | Platform en bestand | SHA-256 |
@@ -9,7 +11,7 @@ De installerartefacten van de [CI op `4f292312`](https://github.com/Erika98-be/o
 | Windows NSIS `.exe` | `ae6ad963da384e40c2137d65bf0005ef3caf2c3d88691ecdace455d27fa36887` |
 | macOS universele `.dmg` | `553b60254905d7af07bde1d8dff0043726840c4294507dfda04b28ee69b6899f` |
 
-Dit controleert download, bestandspad, grootte en hash tegen het bij dezelfde run gemaakte manifest. Het is geen bewijs dat een tweede onafhankelijke build identieke bytes oplevert en vervangt geen installatie- of visuele desktoptoets.
+Dit controleert download, bestandspad, grootte en hash tegen het bij dezelfde run gemaakte manifest. Voor deze broncommit is geen tweede build vergeleken; deze controle vervangt geen installatie- of visuele desktoptoets.
 
 De projectaudit herkent nu ook systeem-ID's binnen één collectie en ID's van onverwarmde ruimten als dubbel wanneer alleen omringende spaties verschillen. Exacte ID's van onverwarmde ruimten blijven behouden voor verwijzingen vanuit de schil. Een gecombineerde grensproef toetst de twee foutcodes en veldpaden; alle 1072 kernunittests, kern-Clippy en rustfmt slagen lokaal. De [CI op `4f292312`](https://github.com/Erika98-be/open-energy-studio/actions/runs/46605960865) bevestigt de NTA-gate en drie desktopplatforms; de optionele bouwbewijsjob is overgeslagen. Dit verstevigt invoeridentiteit, zonder nieuwe normatieve rekenroute.
 
