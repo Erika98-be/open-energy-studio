@@ -3555,6 +3555,33 @@ mod tests {
     }
 
     #[test]
+    fn rejects_padded_heat_pump_id_across_embedded_and_standalone_records() {
+        let mut value = sample();
+        let pump = json!({
+            "id": "hp", "servedZoneIds": ["z1"],
+            "source": "outdoor_air", "sink": "hydronic", "drive": "electric_compression",
+            "reversible": false, "hybrid": false, "booster": false,
+            "performanceEvidence": {"kind": "normative_default", "reference": null}
+        });
+        value["heatingSystems"] = json!([{
+            "id": "hp", "type": "heat_pump_air", "cop": 3.0,
+            "coverageFraction": 1.0, "ntaHeatPump": pump
+        }]);
+        let mut standalone = value["heatingSystems"][0]["ntaHeatPump"].clone();
+        standalone["id"] = json!(" hp ");
+        value["ntaHeatPumps"] = json!([standalone]);
+        let result = assess_json(value).unwrap();
+        assert_eq!(result.status, "invalid");
+        assert!(
+            result
+                .issues
+                .iter()
+                .any(|item| item.code == "heat_pump_id_duplicate"
+                    && item.path == "ntaHeatPumps[0].id")
+        );
+    }
+
+    #[test]
     fn audits_referenced_performance_point_without_using_it_as_a_calculation() {
         let mut value = sample();
         value["ntaHeatPumps"] = json!([{
