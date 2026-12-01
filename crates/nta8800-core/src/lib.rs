@@ -1492,9 +1492,13 @@ fn assess_project(project: &ProjectInput, input_fingerprint: String) -> InputAss
     );
 
     let mut unheated_ids = HashSet::new();
+    let mut canonical_unheated_ids = HashSet::new();
     for (index, space) in project.unheated_spaces.iter().enumerate() {
         let path = format!("unheatedSpaces[{index}]");
-        if space.id.trim().is_empty() || !unheated_ids.insert(space.id.as_str()) {
+        if !space.id.trim().is_empty() {
+            unheated_ids.insert(space.id.as_str());
+        }
+        if space.id.trim().is_empty() || !canonical_unheated_ids.insert(space.id.trim()) {
             issues.push(issue(
                 Severity::Error,
                 "unheated_space_id_invalid",
@@ -1735,7 +1739,7 @@ fn audit_system_records(records: &[Value], collection: &str, issues: &mut Vec<Va
             continue;
         }
         let id = record.get("id").and_then(Value::as_str).unwrap_or("");
-        if id.trim().is_empty() || !ids.insert(id) {
+        if id.trim().is_empty() || !ids.insert(id.trim()) {
             issues.push(issue(
                 Severity::Error,
                 "system_id_invalid",
@@ -2444,6 +2448,35 @@ mod tests {
             ("surface_id_invalid", "zones[0].surfaces[1].id"),
             ("window_id_invalid", "zones[0].surfaces[0].windows[1].id"),
             ("thermal_bridge_id_invalid", "zones[0].thermalBridges[1].id"),
+        ] {
+            assert!(
+                result
+                    .issues
+                    .iter()
+                    .any(|issue| issue.code == code && issue.path == path),
+                "{code} at {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_whitespace_equivalent_system_and_unheated_space_ids() {
+        let mut value = sample();
+        value["ventilationSystems"] = json!([
+            {"id": "vent", "type": "mechanical"},
+            {"id": " vent ", "type": "mechanical"}
+        ]);
+        value["unheatedSpaces"] = json!([
+            {"id": "garage", "name": "Garage", "reductionFactor": 0.5,
+             "factorSourceReference": "survey"},
+            {"id": " garage ", "name": "Garage", "reductionFactor": 0.5,
+             "factorSourceReference": "survey"}
+        ]);
+        let result = assess_json(value).unwrap();
+        assert_eq!(result.status, "invalid");
+        for (code, path) in [
+            ("system_id_invalid", "ventilationSystems[1].id"),
+            ("unheated_space_id_invalid", "unheatedSpaces[1].id"),
         ] {
             assert!(
                 result
