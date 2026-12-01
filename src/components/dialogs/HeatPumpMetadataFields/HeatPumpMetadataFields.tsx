@@ -256,7 +256,7 @@ export function HeatPumpMetadataFields({
       || !Number.isFinite(numeric[0] / numeric[1])
       || optionalAir.some((item) => item !== undefined && !Number.isFinite(item))
       || (optionalAir[0] !== undefined && optionalAir[0] <= 0)
-      || (value.dhwTestPoints ?? []).some((item) => item.id !== editingDhwId && item.tapProfile === dhwDraft.tapProfile.trim())
+      || (value.dhwTestPoints ?? []).some((item) => item.id !== editingDhwId && item.tapProfile.trim() === dhwDraft.tapProfile.trim())
       || !['domestic_hot_water', 'combined_hydronic_and_hot_water'].includes(value.sink)) {
       setDhwError(t('kernel.dhwTest.invalid'));
       return;

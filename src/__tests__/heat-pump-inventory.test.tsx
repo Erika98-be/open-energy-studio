@@ -23,6 +23,11 @@ function InventoryWithState() {
       if (pump) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
         performanceEvidence: { ...pump.performanceEvidence, reference: 'updated evidence' } } });
     }}>Update pump evidence</button>
+    <button type="button" onClick={() => {
+      const pump = state.project.ntaHeatPumps?.[0];
+      if (pump?.dhwTestPoints?.[0]) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
+        dhwTestPoints: [{ ...pump.dhwTestPoints[0], tapProfile: ' M ' }] } });
+    }}>Import padded tap profile</button>
     <button type="button" onClick={() => dispatch({ type: 'UPDATE_PROJECT_INFO', payload: {
       buildingFunction: state.project.buildingFunction === 'residential' ? 'office' : 'residential',
     } })}>Change building function</button>
@@ -233,6 +238,41 @@ describe('standalone NTA heat pump inventory', () => {
       declarationNormVersion: 'NTA 8800:2020',
     }]);
     expect(document.querySelector('.preview-energy-label')).not.toBeInTheDocument();
+  }, SLOW_UI_TEST_MS);
+  it('rejects a new tap profile that only differs from imported input by spaces', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryWithState />);
+    await user.click(screen.getByRole('button', { name: 'Add heat pump' }));
+    await user.selectOptions(screen.getByLabelText('Sink / service'), 'combined_hydronic_and_hot_water');
+    await user.selectOptions(screen.getByLabelText('Performance evidence'), 'controlled_quality_declaration');
+    await user.type(screen.getByLabelText('Quality declaration reference'), 'declaration');
+    await user.click(screen.getByRole('button', { name: 'Add test profile' }));
+    await user.type(screen.getByLabelText('Tap profile'), 'M');
+    await user.type(screen.getByLabelText('Useful test energy (kWh/day)'), '5');
+    await user.type(screen.getByLabelText('Input test energy (kWh/day)'), '2');
+    await user.type(screen.getByLabelText('Nominal capacity (kW)'), '4');
+    await user.type(screen.getByLabelText('Supplied practice factor'), '0.9');
+    await user.type(screen.getByLabelText('Test setpoint (°C)'), '50');
+    await user.type(screen.getByLabelText('Design setpoint (°C)'), '55');
+    await user.type(screen.getByLabelText('Declaration norm edition'), 'NTA 8800:2024');
+    await user.type(screen.getByLabelText('Declaration and table/page'), 'declaration p1');
+    await user.click(screen.getByRole('button', { name: 'Save test profile' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Import padded tap profile' }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Add test profile' }));
+    await user.type(screen.getByLabelText('Tap profile'), 'M');
+    await user.type(screen.getByLabelText('Useful test energy (kWh/day)'), '5');
+    await user.type(screen.getByLabelText('Input test energy (kWh/day)'), '2');
+    await user.type(screen.getByLabelText('Nominal capacity (kW)'), '4');
+    await user.type(screen.getByLabelText('Supplied practice factor'), '0.9');
+    await user.type(screen.getByLabelText('Test setpoint (°C)'), '50');
+    await user.type(screen.getByLabelText('Design setpoint (°C)'), '55');
+    await user.type(screen.getByLabelText('Declaration norm edition'), 'NTA 8800:2024');
+    await user.type(screen.getByLabelText('Declaration and table/page'), 'declaration p2');
+    await user.click(screen.getByRole('button', { name: 'Save test profile' }));
+    expect(screen.getByText('Enter a unique tap profile, positive finite values, edition and source. A DHW sink is required.')).toBeInTheDocument();
+    expect(JSON.parse(screen.getByTestId('dhw-test-points').textContent ?? '[]')).toHaveLength(1);
   }, SLOW_UI_TEST_MS);
   it('records a water-source asset with its served zone and removes it', async () => {
     const user = userEvent.setup();
