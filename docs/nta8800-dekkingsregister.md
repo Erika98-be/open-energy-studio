@@ -1,5 +1,7 @@
 # NTA 8800 dekkingsregister
 
+De twee bewaarde DMG's van broncommit `521a8f3f` tonen verschillende HFS+-tijdstempels in volume en app, terwijl de vier gewone uitgepakte bestanden bytegelijk zijn; zie de [herbouwproef](nta8800-installer-herbouw-2026-12-01-521a8f3f.md). Dit scherpt *Bouwbewijs* aan en lokaliseert minstens één bron van macOS-nondeterminisme. Bytegelijke macOS-pakketten, onafhankelijke *Referentie* en *Attest* blijven open.
+
 De editor toont geïmporteerde bediende zone-ID's zonder exacte projectzone en laat elke ongeldige koppeling afzonderlijk verwijderen. De gerichte herstelproef, 21 inventarisproeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Invoer* en *Test* voor herstel van `heat_pump_zone_missing`; de inhoudelijke warmtepomprekenroute, onafhankelijke *Referentie* en *Attest* blijven open.
 
 De editor van losse warmtepompen kan een geïmporteerde bediende zone die alleen door omringende spaties dubbel is herstellen. Uitvinken verwijdert beide varianten; opnieuw aanvinken bewaart één exacte projectzone-ID. De 20 inventarisproeven, TypeScript-controle en Vite-build slagen lokaal. Dit versterkt *UI*, *Invoer* en *Test* voor herstel van de bestaande Rust-fout; normatieve jaaruitkomsten, onafhankelijke *Referentie* en *Attest* blijven open.
