@@ -199,10 +199,11 @@ export function HeatPumpInventoryPanel() {
       <fieldset>
         <legend>{t('kernel.inventory.zones')}</legend>
         {project.zones.map((zone) => <label key={zone.id}>
-          <input type="checkbox" checked={draft.servedZoneIds?.includes(zone.id) ?? false}
-            onChange={(event) => setDraft({ ...draft, servedZoneIds: event.target.checked
-              ? [...(draft.servedZoneIds ?? []), zone.id]
-              : (draft.servedZoneIds ?? []).filter((id) => id !== zone.id) })} />
+          <input type="checkbox" checked={draft.servedZoneIds?.some((id) => id.trim() === zone.id.trim()) ?? false}
+            onChange={(event) => {
+              const remaining = (draft.servedZoneIds ?? []).filter((id) => id.trim() !== zone.id.trim());
+              setDraft({ ...draft, servedZoneIds: event.target.checked ? [...remaining, zone.id] : remaining });
+            }} />
           {zone.name || zone.id}
         </label>)}
       </fieldset>

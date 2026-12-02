@@ -28,6 +28,11 @@ function InventoryWithState() {
       if (pump?.dhwTestPoints?.[0]) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
         dhwTestPoints: [{ ...pump.dhwTestPoints[0], tapProfile: ' M ' }] } });
     }}>Import padded tap profile</button>
+    <button type="button" onClick={() => {
+      const pump = state.project.ntaHeatPumps?.[0];
+      if (pump) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
+        servedZoneIds: ['zone-main', ' zone-main '] } });
+    }}>Import duplicate served zone</button>
     <button type="button" onClick={() => dispatch({ type: 'UPDATE_PROJECT_INFO', payload: {
       buildingFunction: state.project.buildingFunction === 'residential' ? 'office' : 'residential',
     } })}>Change building function</button>
@@ -286,6 +291,25 @@ describe('standalone NTA heat pump inventory', () => {
     expect(document.querySelector('.preview-energy-label')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Remove:/ }));
     expect(screen.getByTestId('assets')).toBeEmptyDOMElement();
+  });
+
+  it('lets an imported whitespace-duplicate served zone be removed and reselected', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryWithState />);
+    await user.click(screen.getByRole('button', { name: 'Add heat pump' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Import duplicate served zone' }));
+    expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:zone-main, zone-main ');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const zone = screen.getByLabelText('Woonfunctie');
+    expect(zone).toBeChecked();
+    await user.click(zone);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByLabelText('Woonfunctie'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:zone-main');
   });
 
   it('requires a reference for a controlled quality declaration', async () => {
