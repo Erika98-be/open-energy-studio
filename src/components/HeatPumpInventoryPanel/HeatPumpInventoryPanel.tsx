@@ -50,6 +50,9 @@ export function HeatPumpInventoryPanel() {
     && pump.sink === 'hydronic' && !pump.booster && pump.gasHeatPumpForfaitDraft);
   const gasMonthlyPump = pumps.find((pump) => pump.id === gasMonthlyPumpId && ['gas_engine', 'absorption'].includes(pump.drive)
     && pump.sink === 'hydronic' && !pump.booster && pump.gasHeatPumpForfaitDraft);
+  const unmatchedServedZones = (draft?.servedZoneIds ?? [])
+    .map((id, index) => ({ id, index }))
+    .filter(({ id }) => !project.zones.some((zone) => zone.id === id));
 
   const startNew = () => {
     setEditingId(null);
@@ -206,6 +209,16 @@ export function HeatPumpInventoryPanel() {
             }} />
           {zone.name || zone.id}
         </label>)}
+        {unmatchedServedZones.length > 0 && <ul className="heat-pump-inventory-unmatched-zones">
+          {unmatchedServedZones.map(({ id, index }) => <li key={index}>
+            <code>{JSON.stringify(id)}</code>
+            <button type="button" aria-label={`${t('kernel.inventory.remove')}: ${id}`}
+              onClick={() => setDraft((current) => current ? { ...current,
+                servedZoneIds: (current.servedZoneIds ?? []).filter((_, currentIndex) => currentIndex !== index) } : current)}>
+              <Trash2 size={14} />{t('kernel.inventory.remove')}
+            </button>
+          </li>)}
+        </ul>}
       </fieldset>
       {error && <p className="heat-pump-inventory-error" role="alert">{error}</p>}
       <div className="heat-pump-inventory-actions">

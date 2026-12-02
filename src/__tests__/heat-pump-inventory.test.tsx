@@ -33,6 +33,11 @@ function InventoryWithState() {
       if (pump) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
         servedZoneIds: ['zone-main', ' zone-main '] } });
     }}>Import duplicate served zone</button>
+    <button type="button" onClick={() => {
+      const pump = state.project.ntaHeatPumps?.[0];
+      if (pump) dispatch({ type: 'UPDATE_NTA_HEAT_PUMP', payload: { ...pump,
+        servedZoneIds: ['zone-main', 'deleted-zone'] } });
+    }}>Import missing served zone</button>
     <button type="button" onClick={() => dispatch({ type: 'UPDATE_PROJECT_INFO', payload: {
       buildingFunction: state.project.buildingFunction === 'residential' ? 'office' : 'residential',
     } })}>Change building function</button>
@@ -303,11 +308,26 @@ describe('standalone NTA heat pump inventory', () => {
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     const zone = screen.getByLabelText('Woonfunctie');
     expect(zone).toBeChecked();
+    expect(screen.getByText('" zone-main "')).toBeInTheDocument();
     await user.click(zone);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:');
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     await user.click(screen.getByLabelText('Woonfunctie'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:zone-main');
+  });
+
+  it('shows and removes an imported link to a deleted calculation zone', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryWithState />);
+    await user.click(screen.getByRole('button', { name: 'Add heat pump' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Import missing served zone' }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Woonfunctie')).toBeChecked();
+    expect(screen.getByText('"deleted-zone"')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Remove: deleted-zone/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByTestId('assets').textContent).toBe('outdoor_air:zone-main');
   });

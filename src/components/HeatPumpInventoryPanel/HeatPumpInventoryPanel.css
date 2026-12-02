@@ -11,6 +11,8 @@
 .heat-pump-inventory-editor > fieldset { margin: 12px 0; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; }
 .heat-pump-inventory-editor > fieldset legend { padding: 0 4px; font-size: 12px; }
 .heat-pump-inventory-editor > fieldset label { display: inline-flex; align-items: center; gap: 5px; margin: 5px 14px 5px 0; font-size: 12px; }
+.heat-pump-inventory-unmatched-zones { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.heat-pump-inventory-unmatched-zones li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; overflow-wrap: anywhere; }
 .heat-pump-inventory-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .heat-pump-inventory-error { color: var(--error-text); font-size: 12px; }
 @media (max-width: 700px) { .heat-pump-inventory-header { flex-direction: column; } .heat-pump-inventory-list li { grid-template-columns: 1fr; } }
